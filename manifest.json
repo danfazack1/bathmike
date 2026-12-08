@@ -1,0 +1,16 @@
+{
+  "name": "BathMike Flashcards",
+  "short_name": "BathMike",
+  "description": "Mathematics Flashcards with KaTeX LaTeX, Teacher Red-Pen Marking, Progress Analytics, BathMike & Cloud Sync",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#020617",
+  "background_color": "#020617",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
