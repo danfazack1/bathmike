@@ -1,11 +1,11 @@
-const CACHE_NAME = "bathmike-v1.4.0";
+const CACHE_NAME = "bathmike-v1.4.1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png"
 ];
 
 const NETWORK_ONLY_HOSTS = [
@@ -23,7 +23,7 @@ const SWR_HOSTS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.allSettled(APP_SHELL.map((u) => cache.add(u))))
       .then(() => self.skipWaiting())
   );
 });
