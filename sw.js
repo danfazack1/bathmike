@@ -1,4 +1,4 @@
-const CACHE_NAME = "bathmike-v1.4.1";
+const CACHE_NAME = "bathmike-v1.5.0";
 const APP_SHELL = [
   "./",
   "./index.html",

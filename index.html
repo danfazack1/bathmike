@@ -92,7 +92,7 @@
           </h1>
         </div>
         <p class="text-xs text-slate-400 mt-0.5 truncate">
-          Last-15 [15..1]/120 rating • Scaled 4·2ⁿ decay • Continuous 90+10 grading
+          Last-15 [15..1]/120 rating • Continuous 90+10 grading
         </p>
       </div>
 
@@ -165,22 +165,18 @@
             Dynamical system defn
           </h2>
           <p class="text-xs text-slate-400 mt-1.5">
-            Plain-English answers are never penalized for omitting symbols or epsilons/deltas. Continuous 90 + 10 rubric (30/60/10 on proof cards; 0 on explicitly unattempted parts).
+            Plain-English answers are never penalized for missing symbols or harmless typos. Proofs reward argument flow over heavy algebra. Continuous 90 + 10 rubric (30/60/10 on proof cards; 0 on explicitly unattempted parts).
           </p>
         </div>
 
-        <!-- Rating & Scaled Decay Readout -->
+        <!-- Rating Readout -->
         <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
             <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span>
-                <span class="text-slate-400">Base Rating:</span>
+                <span class="text-slate-400">Rating:</span>
                 <span id="card-base" class="text-lg font-extrabold text-white ml-1">40.0</span>
                 <span class="text-slate-500 text-xs">/100</span>
-              </span>
-              <span>
-                <span class="text-slate-400">Effective:</span>
-                <span id="card-effective" class="text-base font-bold text-amber-300 ml-1">40.0</span>
               </span>
             </div>
             <div id="card-review-info" class="text-xs text-slate-400">
@@ -189,11 +185,10 @@
           </div>
 
           <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-            <div id="card-effective-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 40%;"></div>
+            <div id="card-rating-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 40%;"></div>
           </div>
 
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 pt-0.5">
-            <span>Decay scale: <strong id="meta-decay-scale" class="text-slate-200">1.00x</strong></span>
             <span>Draw weight: <strong id="meta-weight" class="text-slate-200">1.00</strong></span>
             <span>Length factor: <strong id="meta-length" class="text-slate-200">1.15x</strong></span>
             <span>Draw share: <strong id="meta-share" class="text-sky-300">1.7%</strong></span>
@@ -298,7 +293,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-white">Overall Weighted Score</h2>
-            <p class="text-xs text-slate-400">Effective rating weighted mean • DS/PaM/PoS ×4, SFM/AM ×3</p>
+            <p class="text-xs text-slate-400">Weighted mean rating • DS/PaM/PoS ×4, SFM/AM ×3</p>
           </div>
           <div class="text-right">
             <div class="flex items-baseline justify-end gap-1">
@@ -479,7 +474,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-white">Mastery Distribution</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Effective rating across reviewed cards (5-point buckets)</p>
+            <p class="text-xs text-slate-400 mt-0.5">Ratings in 5-point buckets (reviewed cards)</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <span id="prog-mastery-summary" class="px-2.5 py-1 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-semibold">0/334 studied</span>
@@ -496,7 +491,7 @@
       <section class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-base font-bold text-white">Course Breakdown</h2>
-          <span class="text-xs text-slate-400">Effective average ratings &amp; Overall Score weights</span>
+          <span class="text-xs text-slate-400">Average ratings &amp; Overall Score weights</span>
         </div>
         <div id="prog-course-list" class="space-y-2.5"></div>
       </section>
@@ -7453,11 +7448,10 @@
       return stores;
     }
 
-    function computeCourseMetrics(courseId, store, nowMs = Date.now()) {
+    function computeCourseMetrics(courseId, store) {
       const course = getCourse(courseId);
       const cards = course.cards;
       let baseSum = 0;
-      let effSum = 0;
       let mastered = 0;
       let tries = 0;
       let scoreSum = 0;
@@ -7465,11 +7459,9 @@
       for (const c of cards) {
         const cardProg = store?.[c.id];
         const scores = cardProg?.scores;
-        const base = computeBaseRating(scores);
-        const eff = computeEffectiveRating(cardProg, nowMs);
-        baseSum += base;
-        effSum += eff;
-        if (base >= 90) mastered += 1;
+        const rating = computeBaseRating(scores);
+        baseSum += rating;
+        if (rating >= 90) mastered += 1;
         if (Array.isArray(scores)) {
           tries += scores.length;
           for (const s of scores) scoreSum += s;
@@ -7483,21 +7475,20 @@
         title: course.title,
         weight: COURSE_WEIGHTS[courseId] || 1,
         cardCount,
-        baseAvg: cardCount > 0 ? baseSum / cardCount : SEED_VALUE,
-        effectiveAvg: cardCount > 0 ? effSum / cardCount : SEED_VALUE,
+        avgRating: cardCount > 0 ? baseSum / cardCount : SEED_VALUE,
         mastered,
         tries,
         scoreSum
       };
     }
 
-    function computeOverallEffectiveScore(allStores, nowMs = Date.now()) {
+    function computeOverallScore(allStores) {
       let weightedSum = 0;
       let weightTotal = 0;
       for (const cid of COURSE_ORDER) {
         const w = COURSE_WEIGHTS[cid] || 1;
-        const metrics = computeCourseMetrics(cid, allStores?.[cid], nowMs);
-        weightedSum += w * metrics.effectiveAvg;
+        const metrics = computeCourseMetrics(cid, allStores?.[cid]);
+        weightedSum += w * metrics.avgRating;
         weightTotal += w;
       }
       const score = weightTotal > 0 ? weightedSum / weightTotal : SEED_VALUE;
@@ -7507,7 +7498,7 @@
     function syncBathMikeWeek(allStores, nowMs = Date.now(), options = {}) {
       const week = getCalendarWeekBounds(nowMs);
       const weekKey = getLocalDateKey(week.startMs);
-      const currentScore = computeOverallEffectiveScore(allStores, nowMs);
+      const currentScore = computeOverallScore(allStores);
       const weekTimeMs = Array.isArray(analytics.reviewLog)
         ? analytics.reviewLog.reduce((sum, e) => (e.ts >= week.startMs && e.ts < week.endMs ? sum + e.durationMs : sum), 0)
         : 0;
@@ -7573,56 +7564,13 @@
       };
     }
 
-    function syncDailySnapshots(allStores, nowMs = Date.now(), allowBackfill = false, eventKind = "snapshot") {
+    function syncDailySnapshots(allStores, nowMs = Date.now(), eventKind = "snapshot") {
       const todayKey = getLocalDateKey(nowMs);
-      const todayDate = parseLocalDateKey(todayKey);
       if (!Array.isArray(analytics.scoreHistory)) {
         analytics.scoreHistory = [];
       }
 
-      if (allowBackfill && todayDate) {
-        const priorKeys = Object.keys(analytics.dailySnapshots)
-          .filter((k) => k < todayKey && parseLocalDateKey(k))
-          .sort();
-        if (priorKeys.length > 0) {
-          const lastKey = priorKeys[priorKeys.length - 1];
-          const lastDate = parseLocalDateKey(lastKey);
-          let maxLastReviewedAt = -Infinity;
-          for (const cid of COURSE_ORDER) {
-            const store = allStores?.[cid];
-            if (!store) continue;
-            for (const cardProg of Object.values(store)) {
-              const t = cardProg?.lastReviewedAt;
-              if (typeof t === "number" && Number.isFinite(t) && t > maxLastReviewedAt) {
-                maxLastReviewedAt = t;
-              }
-            }
-          }
-
-          if (lastDate) {
-            const existingDaySet = new Set(analytics.scoreHistory.map((p) => getLocalDateKey(p.ts)));
-            const cursor = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate() + 1);
-            let steps = 0;
-            while (cursor.getTime() < todayDate.getTime() && steps < 365) {
-              const key = getLocalDateKey(cursor.getTime());
-              const startOfDayMs = cursor.getTime();
-              if (analytics.dailySnapshots[key] === undefined && maxLastReviewedAt < startOfDayMs) {
-                const endOfDayMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 23, 59, 59, 999).getTime();
-                const decayedScore = computeOverallEffectiveScore(allStores, endOfDayMs);
-                analytics.dailySnapshots[key] = decayedScore;
-                if (!existingDaySet.has(key)) {
-                  appendScorePoint({ ts: endOfDayMs, score: decayedScore, kind: "snapshot" });
-                  existingDaySet.add(key);
-                }
-              }
-              cursor.setDate(cursor.getDate() + 1);
-              steps += 1;
-            }
-          }
-        }
-      }
-
-      const todayScore = computeOverallEffectiveScore(allStores, nowMs);
+      const todayScore = computeOverallScore(allStores);
       analytics.dailySnapshots[todayKey] = todayScore;
 
       if (eventKind === "reset" || eventKind === "import") {
@@ -7634,7 +7582,7 @@
         if (
           !lastPoint ||
           getLocalDateKey(lastPoint.ts) !== todayKey ||
-          Math.abs(lastPoint.score - todayScore) >= 0.05
+          Math.abs(lastPoint.score - todayScore) >= 0.01
         ) {
           appendScorePoint({ ts: nowMs, score: todayScore, kind: "snapshot" });
         }
@@ -7678,54 +7626,9 @@
       return Math.max(0, Math.min(100, weightedSum / 120));
     }
 
-    /**
-     * No decay for first 3 hours after last review (or if never reviewed).
-     * After 3 hours, tDays = (elapsedHours - 3) / 24 across adjacent intervals
-     * of length 4 * 2^n days (n = 0, 1, 2, ...): each full interval drops raw decay by 10,
-     * and fractional progress within the active interval adds 10 * fraction.
-     */
-    function computeRawDecay(lastReviewedAt, nowMs = Date.now()) {
-      if (!Number.isFinite(lastReviewedAt) || !Number.isFinite(nowMs)) return 0;
-      const elapsedHours = Math.max(0, (nowMs - lastReviewedAt) / 3600000);
-      if (elapsedHours <= 3) return 0;
-
-      const tDays = (elapsedHours - 3) / 24;
-      let remaining = tDays;
-      let rawDecay = 0;
-      let n = 0;
-
-      while (remaining > 0) {
-        const blockDays = 4 * Math.pow(2, n);
-        if (remaining >= blockDays) {
-          rawDecay += 10;
-          remaining -= blockDays;
-          n += 1;
-        } else {
-          rawDecay += 10 * (remaining / blockDays);
-          break;
-        }
-      }
-
-      return rawDecay;
-    }
-
-    function computeDecayScale(baseRating) {
-      return Math.max(0.15, (110 - baseRating) / 70);
-    }
-
-    function computeEffectiveRating(cardProg, nowMs = Date.now()) {
-      const base = computeBaseRating(cardProg?.scores);
-      if (!cardProg || cardProg.lastReviewedAt === null || cardProg.lastReviewedAt === undefined) {
-        return base;
-      }
-      const rawDecay = computeRawDecay(cardProg.lastReviewedAt, nowMs);
-      const scale = computeDecayScale(base);
-      return Math.max(0, base - rawDecay * scale);
-    }
-
     function computeDrawWeight(card, cardProg, nowMs = Date.now()) {
-      const eff = computeEffectiveRating(cardProg, nowMs);
-      const weakness = 0.2 + Math.pow((100 - eff) / 100, 1.45) * 3.0;
+      const rating = computeBaseRating(cardProg?.scores);
+      const weakness = 0.2 + Math.pow((100 - rating) / 100, 1.45) * 3.0;
       const hasReviewTime = cardProg && typeof cardProg.lastReviewedAt === "number" && Number.isFinite(cardProg.lastReviewedAt);
       const elapsedHours = hasReviewTime
         ? Math.max(0, (nowMs - cardProg.lastReviewedAt) / 3600000)
@@ -8178,12 +8081,54 @@
       `;
     }
 
+    function isWithinOneEdit(a, b) {
+      if (a === b) return true;
+      if (!a || !b || a.length < 5 || b.length < 5) return false;
+      const lenDiff = Math.abs(a.length - b.length);
+      if (lenDiff > 1) return false;
+
+      if (lenDiff === 0) {
+        const diffs = [];
+        for (let i = 0; i < a.length; i++) {
+          if (a[i] !== b[i]) {
+            diffs.push(i);
+            if (diffs.length > 2) return false;
+          }
+        }
+        if (diffs.length === 1) return true;
+        if (diffs.length === 2) {
+          const i = diffs[0];
+          const j = diffs[1];
+          return j === i + 1 && a[i] === b[j] && a[j] === b[i];
+        }
+        return false;
+      }
+
+      const shorter = a.length < b.length ? a : b;
+      const longer = a.length < b.length ? b : a;
+      let i = 0;
+      let j = 0;
+      let edits = 0;
+      while (i < shorter.length && j < longer.length) {
+        if (shorter[i] === longer[j]) {
+          i += 1;
+          j += 1;
+        } else {
+          edits += 1;
+          if (edits > 1) return false;
+          j += 1;
+        }
+      }
+      return true;
+    }
+
     function gradeOfflineContinuous(card, answerText) {
       const n = card.points_list.length;
       const lower = String(answerText || "").toLowerCase();
       const cleaned = stripLatexForKeywords(answerText).toLowerCase().replace(/[^a-z0-9\s]/g, " ");
       const words = cleaned.split(/\s+/).filter(Boolean);
       const tokens = new Set(words.filter((w) => w.length >= 3));
+      const tokenArr = [...tokens];
       const allTokens = new Set(words.filter((w) => w.length >= 2));
 
       const stop = new Set([
@@ -8202,17 +8147,20 @@
       const rawItemScores = [];
       const itemMaxList = [];
       const reasons = [];
+      const coverages = [];
 
       for (let i = 0; i < n; i++) {
         const isProofStep = card.requires_proof && i > 0;
         const maxPts = card.requires_proof && n >= 2
           ? (i === 0 ? 30 : 60 / (n - 1))
           : 90 / Math.max(1, n);
-        itemMaxList.push(round1(maxPts));
+        const roundedMax = round1(maxPts);
+        itemMaxList.push(roundedMax);
 
         if (isProofStep && noProofExplicit) {
           rawItemScores.push(0);
-          reasons.push("Proof step left unattempted (0).");
+          coverages.push(0);
+          reasons.push("Proof step left unattempted (0). To improve, outline the main flow and key idea of this step.");
           continue;
         }
 
@@ -8246,21 +8194,49 @@
 
         const hits = kws.filter((kw) => {
           if (kw.length < 4) return allTokens.has(kw);
-          return tokens.has(kw) || [...tokens].some((t) => t.startsWith(kw.slice(0, 5)));
+          return (
+            tokens.has(kw) ||
+            tokenArr.some((t) => t.startsWith(kw.slice(0, 5)) || isWithinOneEdit(t, kw))
+          );
         }).length;
-        const coverage = kws.length > 0 ? Math.min(1, hits / Math.max(1, kws.length * 0.65)) : 0;
-        // Slightly firm calibration: solid coverage gets ~0.72-0.84 of the item rather than 1.0 unless very thorough
-        const frac = Math.max(0, Math.min(0.92, coverage * 0.85 + (words.length >= 18 ? 0.05 : 0)));
+        const denom = Math.max(1, kws.length * (isProofStep ? 0.50 : 0.60));
+        const coverage = kws.length > 0 ? Math.min(1, hits / denom) : 0;
+        coverages.push(coverage);
+
+        let frac = coverage > 0
+          ? Math.max(0, Math.min(1, coverage * 0.92 + (words.length >= 16 ? 0.08 : 0)))
+          : 0;
+        if (coverage >= 0.85) frac = 1.0;
         const pts = round1(maxPts * frac);
         rawItemScores.push(pts);
-        reasons.push(`Matched ${hits}/${kws.length} concept cues (${pts}/${round1(maxPts)}).`);
+
+        if (pts >= roundedMax) {
+          reasons.push("Full marks — core idea covered clearly.");
+        } else {
+          reasons.push(`To improve: cover ${latexToPlainText(card.points_list[i])}. (Matched ${hits}/${kws.length} concept cues.)`);
+        }
       }
 
-      const precRaw = round1(Math.min(7.5, (words.length / 35) * 6.5));
+      const avgCoverage = coverages.length > 0
+        ? coverages.reduce((a, b) => a + b, 0) / coverages.length
+        : 0;
+      const precRaw = (!noProofExplicit && avgCoverage >= 0.85)
+        ? 10.0
+        : round1(Math.min(9.5, avgCoverage * 8.5 + (avgCoverage > 0 ? Math.min(1.5, (words.length / 30) * 1.5) : 0)));
       const computed = computeContinuousTotal(card, rawItemScores, precRaw, answerText);
       const finalReasons = computed.unattempted
         ? reasons.map(() => "Left unattempted (0).")
         : reasons;
+
+      const precisionReason = computed.unattempted
+        ? "Answer left unattempted (0/10)."
+        : computed.precision >= 10
+          ? "Full marks — strong accuracy and detail."
+          : `To improve precision, check: ${
+              Array.isArray(card.technical_points) && card.technical_points.length > 0
+                ? latexToPlainText(card.technical_points.join(" • "))
+                : "definitions, hypotheses, and edge cases."
+            }`;
 
       const missingNotes = [];
       if (computed.unattempted) {
@@ -8287,9 +8263,10 @@
         ...computed,
         itemMaxList,
         reasons: finalReasons,
+        precisionReason,
         markupSegments: [{ type: "keep", text: String(answerText ?? "") }],
         missingNotes,
-        summary: "Offline evaluator used (no API key or network fallback). Plain-English phrasing is not penalized for missing symbols.",
+        summary: "Offline evaluator used (no API key or network fallback). Plain-English phrasing and harmless typos are not penalized.",
         engine: "Offline Evaluator"
       };
     }
@@ -8312,18 +8289,20 @@
         : Array.from({ length: n }, () => round1(90 / Math.max(1, n)));
 
       const prompt = [
-        `You are a careful, fair, slightly firm mathematics examiner grading a ${getCourse(cfg.courseId).title.replace(/\s*\(\d+\s*cards?\)$/i, "")} flashcard answer.`,
+        `You are a careful, fair mathematics examiner grading a ${getCourse(cfg.courseId).title.replace(/\s*\(\d+\s*cards?\)$/i, "")} flashcard answer.`,
         "Follow these rules strictly:",
-        "1. The reference answer, items, and marking notes below may use LaTeX math for display, but NEVER penalize omitting mathematical symbols, notation, or formal epsilons/deltas when ideas are expressed in plain English.",
+        "1. PLAIN ENGLISH & TYPO POLICY: The reference answer, items, and marking notes below may use LaTeX math for display, but NEVER penalize missing mathematical symbols, notation, LaTeX, or formal epsilons/deltas when ideas are expressed in plain English. NEVER deduct marks for spelling mistakes, transposed letters, missing spaces, punctuation, or minor grammar errors. ONLY penalize a typo if it is completely unreadable OR changes the mathematical meaning of the sentence (e.g., \"increasing\" vs \"decreasing\", \"convergent\" vs \"divergent\"). In markupSegments, NEVER strike through harmless typos or grammar errors — only strike through genuinely wrong mathematical claims or unreadable/meaning-changing errors.",
         "2. If the student explicitly says they do not know a part or proof, award 0 for that part.",
-        "3. Score each item continuously (to 1 decimal place) up to its maximum in itemMaxList. For proof cards (requires_proof = true), item 0 is the statement (max 30) and the remaining items are the main proof stages sharing 60 points total (do not demand analytic minutiae; focus on intermediate logical steps). For non-proof cards, items share 90 points total.",
-        "4. Score precisionScore continuously (to 1 decimal place) from 0 to 10 based on accuracy against lecture definitions, edge cases, and subtle distinctions (without penalizing missing symbols).",
-        "5. Calibration: be slightly firm—a solid but slightly incomplete plain-English answer missing subtle details should typically score around ~72–78 rather than 85+.",
-        "6. Keep ALL feedback (summary, itemReasons, markupSegments corrections/insertions, missingNotes) in PLAIN ENGLISH ONLY — NO LaTeX, NO $ signs, and NO backslash commands.",
-        "7. Return strict JSON only with keys:",
+        "3. Score each item continuously (to 1 decimal place) up to its maximum in itemMaxList. For proof cards (requires_proof = true), item 0 is the statement (max 30) and the remaining items are the main proof stages sharing 60 points total. LENIENT NO-PAPER PROOF MARKING: The student is answering mentally without pen and paper. For proof cards, be LENIENT and reward the VAST MAJORITY (~85-100%) of the proof marks for showing how the proof/argument flows — the strategy, setup, key theorem/trick invoked, and logical chain from hypotheses to conclusion. Put minimal weight on tedious algebraic computations, index bookkeeping, or dense epsilon-delta minutiae; if the logical flow of a step is clear and sound without paper, award full marks for that step. For non-proof cards, items share 90 points total.",
+        "4. FAIR FULL-MARK RULE: For EVERY rubric item AND for precisionScore, if there are no major mathematical errors or omissions to fix, award FULL MARKS for that box. Never deduct arbitrary points for minor wording polish, brevity, or harmless typos.",
+        "5. ACTIONABLE IMPROVEMENT RULE: For EVERY rubric item that scores strictly below its maximum in itemMaxList, itemReasons[i] MUST explain specifically what is missing or inaccurate and HOW to improve that exact area to get full marks. If it scores full marks, briefly confirm what was done well.",
+        "6. PRECISION BOX (precisionScore 0..10 + precisionReason): Score precisionScore continuously (to 1 decimal place) from 0 to 10 based on mathematical accuracy, hypotheses/edge cases, and key distinctions (never penalizing harmless typos or missing symbols). Award 10.0 if there are no major improvements to make. Whenever precisionScore < 10, precisionReason MUST explain specifically how to improve precision to 10/10; if 10.0, briefly confirm accuracy.",
+        "7. Keep ALL feedback (summary, itemReasons, precisionReason, markupSegments corrections/insertions, missingNotes) in PLAIN ENGLISH ONLY — NO LaTeX, NO $ signs, and NO backslash commands.",
+        "8. Return strict JSON only with keys:",
         "   - itemScores: array of length " + n + " numbers",
         "   - itemReasons: array of " + n + " concise plain-English step-by-step strings",
         "   - precisionScore: number 0..10",
+        "   - precisionReason: concise plain-English string explaining accuracy or how to improve precision to 10/10",
         "   - summary: concise plain-English string",
         "   - markupSegments: array of objects marking up the student's answer directly like a teacher while preserving the student's EXACT wording, punctuation, whitespace, and line breaks (\\n):",
         "     * { \"type\": \"keep\", \"text\": \"...\" } for correct/acceptable spans (leave untouched)",
@@ -8408,14 +8387,29 @@
           const reasons = Array.from({ length: n }, (_, idx) => {
             if (computed.unattempted) return "Left unattempted (0).";
             if (computed.noProofExplicit && card.requires_proof && idx > 0) {
-              return "Proof step left unattempted (0).";
+              return "Proof step left unattempted (0). To improve, outline the main flow and key idea of this step.";
             }
             const r = parsed?.itemReasons?.[idx];
             const cleanedReason = typeof r === "string" ? cleanPlainFeedbackText(r) : "";
-            return cleanedReason
-              ? cleanedReason
-              : `Scored ${computed.itemAllocations[idx]} / ${itemMaxList[idx]}.`;
+            if (cleanedReason) return cleanedReason;
+            return computed.itemAllocations[idx] >= itemMaxList[idx]
+              ? "Full marks — core idea covered clearly."
+              : "To improve this part, make sure to cover: " + latexToPlainText(card.points_list[idx]);
           });
+          const rawPrecisionReason = typeof parsed?.precisionReason === "string"
+            ? cleanPlainFeedbackText(parsed.precisionReason)
+            : "";
+          const precisionReason = computed.unattempted
+            ? "Answer left unattempted (0/10)."
+            : rawPrecisionReason || (
+                computed.precision >= 10
+                  ? "Full marks — mathematically accurate with no major improvements needed."
+                  : "To improve precision, clarify: " + (
+                      Array.isArray(card.technical_points) && card.technical_points.length > 0
+                        ? latexToPlainText(card.technical_points.join("; "))
+                        : "definitions, hypotheses, and edge cases."
+                    )
+              );
           const { markupSegments, missingNotes } = normalizeTeacherMarkup(card, answerText, parsed, computed);
           const rawSummary = typeof parsed?.summary === "string" ? cleanPlainFeedbackText(parsed.summary) : "";
 
@@ -8423,6 +8417,7 @@
             ...computed,
             itemMaxList,
             reasons,
+            precisionReason,
             markupSegments,
             missingNotes,
             summary: rawSummary || "Step-by-step continuous evaluation completed.",
@@ -8539,23 +8534,21 @@
       if (tabName === "settings") syncSettingsForm();
     }
 
-    function formatAgeAndDecay(cardProg, baseRating, nowMs = Date.now()) {
+    function formatReviewInfo(cardProg, nowMs = Date.now()) {
+      const tries = cardProg?.scores?.length || 0;
       if (!cardProg || typeof cardProg.lastReviewedAt !== "number" || !Number.isFinite(cardProg.lastReviewedAt)) {
-        const tries = cardProg?.scores?.length || 0;
         if (tries > 0) {
           return `${tries} ${tries === 1 ? "try" : "tries"} • No timestamp`;
         }
         return "0 tries • Seeded (40×15)";
       }
       const hours = Math.max(0, (nowMs - cardProg.lastReviewedAt) / 3600000);
-      const rawDecay = computeRawDecay(cardProg.lastReviewedAt, nowMs);
-      const drop = Math.min(baseRating, rawDecay * computeDecayScale(baseRating));
       const ageStr = hours < 1
         ? `${Math.max(1, Math.floor(hours * 60))}m ago`
         : hours < 48
           ? `${hours.toFixed(1)}h ago`
           : `${(hours / 24).toFixed(1)}d ago`;
-      return `${ageStr} • Decay -${drop.toFixed(1)}`;
+      return `${tries} ${tries === 1 ? "try" : "tries"} • ${ageStr}`;
     }
 
     function renderStats() {
@@ -8586,9 +8579,7 @@
       const curWeight = weights.find((x) => x.id === card.id)?.w ?? 1;
       const sharePct = totalWeight > 0 ? ((curWeight / totalWeight) * 100).toFixed(1) : "0.0";
 
-      const baseRating = computeBaseRating(cardProg.scores);
-      const effRating = computeEffectiveRating(cardProg, now);
-      const decayScale = computeDecayScale(baseRating);
+      const rating = computeBaseRating(cardProg.scores);
       const lenMult = LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85;
       const slots = buildSlots15(cardProg.scores);
 
@@ -8605,12 +8596,10 @@
       document.getElementById("card-length").textContent = `${card.length_tier} • ${lenMult.toFixed(2)}x`;
       document.getElementById("card-front").textContent = card.front;
 
-      document.getElementById("card-base").textContent = baseRating.toFixed(1);
-      document.getElementById("card-effective").textContent = effRating.toFixed(1);
-      document.getElementById("card-review-info").textContent = formatAgeAndDecay(cardProg, baseRating, now);
-      document.getElementById("card-effective-bar").style.width = `${Math.max(0, Math.min(100, effRating))}%`;
+      document.getElementById("card-base").textContent = rating.toFixed(1);
+      document.getElementById("card-review-info").textContent = formatReviewInfo(cardProg, now);
+      document.getElementById("card-rating-bar").style.width = `${Math.max(0, Math.min(100, rating))}%`;
 
-      document.getElementById("meta-decay-scale").textContent = `${decayScale.toFixed(2)}x`;
       document.getElementById("meta-weight").textContent = curWeight.toFixed(2);
       document.getElementById("meta-length").textContent = `${lenMult.toFixed(2)}x`;
       document.getElementById("meta-share").textContent = `${sharePct}%`;
@@ -8658,7 +8647,6 @@
     function renderAll58List() {
       const q = document.getElementById("all58-search").value.trim().toLowerCase();
       const cards = getCourse(settings.courseId).cards;
-      const now = Date.now();
       const container = document.getElementById("all58-list");
       container.innerHTML = "";
 
@@ -8672,8 +8660,9 @@
       });
 
       for (const c of filtered) {
-        const eff = computeEffectiveRating(progress[c.id], now);
-        const base = computeBaseRating(progress[c.id]?.scores);
+        const cardProg = progress[c.id];
+        const rating = computeBaseRating(cardProg?.scores);
+        const tries = cardProg?.scores?.length || 0;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "w-full text-left bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3 transition flex items-center justify-between gap-3";
@@ -8683,8 +8672,8 @@
             <div class="text-sm font-semibold text-white truncate mt-0.5">${escapeHtml(c.front)}</div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-sm font-bold text-amber-300">${eff.toFixed(1)}</div>
-            <div class="text-[11px] text-slate-500">base ${base.toFixed(1)}</div>
+            <div class="text-sm font-bold text-amber-300">${rating.toFixed(1)}</div>
+            <div class="text-[11px] text-slate-500">${tries} ${tries === 1 ? "try" : "tries"}</div>
           </div>
         `;
         btn.addEventListener("click", () => openCard(c.id));
@@ -8762,7 +8751,7 @@
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.4",
+        appVersion: "1.5",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
@@ -8892,7 +8881,7 @@
         analytics = merged.analytics;
         syncMeta.courseResets = merged.courseResets;
         saveSyncMeta(syncMeta);
-        syncDailySnapshots(merged.courses, Date.now(), false);
+        syncDailySnapshots(merged.courses, Date.now());
 
         renderStudy();
         if (!document.getElementById("view-all58").classList.contains("hidden")) {
@@ -9853,7 +9842,7 @@
       });
     }
 
-    function renderMasteryDistributionCard(allStores, nowMs = Date.now()) {
+    function renderMasteryDistributionCard(allStores) {
       const summaryEl = document.getElementById("prog-mastery-summary");
       const unseenEl = document.getElementById("prog-mastery-unseen");
       const hoverEl = document.getElementById("prog-mastery-hover");
@@ -9892,14 +9881,14 @@
             continue;
           }
           studiedCount += 1;
-          const eff = computeEffectiveRating(cardProg, nowMs);
+          const rating = computeBaseRating(scores);
           let bIdx;
-          if (eff < 40) {
+          if (rating < 40) {
             bIdx = 0;
-          } else if (eff >= 95) {
+          } else if (rating >= 95) {
             bIdx = 12;
           } else {
-            bIdx = 1 + Math.floor((eff - 40) / 5);
+            bIdx = 1 + Math.floor((rating - 40) / 5);
           }
           counts[bIdx] += 1;
         }
@@ -10557,10 +10546,10 @@
     function renderProgress() {
       const now = Date.now();
       const allStores = loadAllCourseProgress();
-      syncDailySnapshots(allStores, now, false);
+      syncDailySnapshots(allStores, now);
 
-      const courseMetrics = COURSE_ORDER.map((cid) => computeCourseMetrics(cid, allStores[cid], now));
-      const overallScore = computeOverallEffectiveScore(allStores, now);
+      const courseMetrics = COURSE_ORDER.map((cid) => computeCourseMetrics(cid, allStores[cid]));
+      const overallScore = computeOverallScore(allStores);
 
       // Timeframe pills styling
       const activePillCls = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold transition";
@@ -10605,15 +10594,15 @@
       renderRecentFormCard();
       renderDailyActivityCard(now);
       renderStudyCalendarCard(allStores, now);
-      renderMasteryDistributionCard(allStores, now);
+      renderMasteryDistributionCard(allStores);
 
       // Per-Course Breakdown
       const listEl = document.getElementById("prog-course-list");
       listEl.innerHTML = courseMetrics.map((m) => {
-        const barPct = Math.max(0, Math.min(100, m.effectiveAvg)).toFixed(1);
-        const effColor = m.effectiveAvg >= 80
+        const barPct = Math.max(0, Math.min(100, m.avgRating)).toFixed(1);
+        const ratingColor = m.avgRating >= 80
           ? "text-emerald-400"
-          : m.effectiveAvg >= 50
+          : m.avgRating >= 50
             ? "text-amber-300"
             : "text-sky-300";
         return `
@@ -10625,8 +10614,7 @@
                 <span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold shrink-0">Weight ×${m.weight}</span>
               </div>
               <div class="text-right shrink-0">
-                <span class="text-base font-extrabold ${effColor}">${m.effectiveAvg.toFixed(1)}</span>
-                <span class="text-xs text-slate-500 ml-1">base ${m.baseAvg.toFixed(1)}</span>
+                <span class="text-base font-extrabold ${ratingColor}">${m.avgRating.toFixed(1)}</span>
               </div>
             </div>
             <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -10698,7 +10686,7 @@
 
       const redrawChartOnly = () => {
         const now = Date.now();
-        renderOverallScoreChart(computeOverallEffectiveScore(loadAllCourseProgress(), now), now);
+        renderOverallScoreChart(computeOverallScore(loadAllCourseProgress()), now);
       };
 
       document.getElementById("prog-zoom-in").addEventListener("click", () => {
@@ -10856,7 +10844,7 @@
           }
 
           const allStoresAfter = loadAllCourseProgress();
-          const overallAfter = computeOverallEffectiveScore(allStoresAfter, reviewedAt);
+          const overallAfter = computeOverallScore(allStoresAfter);
           analytics.reviewLog.push({
             ts: reviewedAt,
             courseId: reqCourseId,
@@ -10911,12 +10899,21 @@
                 </div>
                 <div class="text-right">
                   <div class="text-2xl font-extrabold text-sky-400">${res.total.toFixed(1)}<span class="text-sm text-slate-400">/100</span></div>
-                  <div class="text-xs font-semibold text-emerald-300">Base Rating: ${updatedBase.toFixed(1)}</div>
+                  <div class="text-xs font-semibold text-emerald-300">Rating: ${updatedBase.toFixed(1)}</div>
                 </div>
               </div>
               <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(res.summary)}</p>
               ${renderTeacherMarkupHtml(res)}
-              <div class="rubric-breakdown space-y-2">${stepsHtml}</div>
+              <div class="rubric-breakdown space-y-2">
+                ${stepsHtml}
+                <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 space-y-1">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-amber-300">Precision &amp; Subtle Distinctions</span>
+                    <span class="font-bold text-amber-300 shrink-0">${res.precision.toFixed(1)} / 10.0</span>
+                  </div>
+                  <p class="text-xs text-slate-300">${escapeHtml(res.precisionReason || "")}</p>
+                </div>
+              </div>
             `;
             renderMathInEl(panel.querySelector(".rubric-breakdown"));
 
@@ -11037,7 +11034,7 @@
           if (parsed.analytics && typeof parsed.analytics === "object" && !Array.isArray(parsed.analytics)) {
             analytics = mergeAnalytics(analytics, parsed.analytics);
           }
-          syncDailySnapshots(loadAllCourseProgress(), Date.now(), false, "import");
+          syncDailySnapshots(loadAllCourseProgress(), Date.now(), "import");
           scheduleAutoSync();
           document.getElementById("grade-panel").classList.add("hidden");
           renderStudy();
@@ -11071,7 +11068,7 @@
         }
         saveProgress(settings.courseId, progress);
         analytics.reviewLog = analytics.reviewLog.filter((e) => e.courseId !== settings.courseId);
-        syncDailySnapshots(loadAllCourseProgress(), resetTs, false, "reset");
+        syncDailySnapshots(loadAllCourseProgress(), resetTs, "reset");
         scheduleAutoSync();
         cardOpenedAtMs = Date.now();
         document.getElementById("answer-box").value = "";
@@ -11183,7 +11180,7 @@
         const picked = pickNextWeightedCard(cards, progress, null);
         currentCardId = picked?.card?.id ?? 1;
         cardOpenedAtMs = Date.now();
-        syncDailySnapshots(loadAllCourseProgress(), Date.now(), true);
+        syncDailySnapshots(loadAllCourseProgress(), Date.now());
         renderStudy();
         refreshIdleSyncStatus();
         if (settings.syncToken && settings.syncAuto) {
