@@ -201,9 +201,16 @@
 
         <!-- Answer Input & Primary Actions -->
         <div class="space-y-2.5">
-          <label for="answer-box" class="block text-sm font-semibold text-slate-200">
-            Your Plain-English Answer
-          </label>
+          <div class="flex items-center justify-between gap-2">
+            <label for="answer-box" class="block text-sm font-semibold text-slate-200">
+              Your Plain-English Answer
+            </label>
+            <button id="btn-mic" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition" aria-pressed="false">
+              <span id="mic-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="mic-label">Speak Answer</span>
+            </button>
+          </div>
+          <div id="mic-status" class="hidden text-xs text-sky-300/90 italic px-1"></div>
           <textarea
             id="answer-box"
             rows="5"
@@ -215,6 +222,9 @@
             <button id="btn-grade" type="button" class="flex-1 px-4 py-3 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-sm transition">
               Grade Answer
             </button>
+            <button id="btn-hint" type="button" class="px-4 py-3 min-h-[44px] rounded-xl bg-amber-600/90 hover:bg-amber-500 disabled:opacity-50 text-white font-semibold text-sm transition">
+              Hint (0.9×)
+            </button>
             <button id="btn-reference" type="button" class="px-4 py-3 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm transition">
               Show Reference &amp; Marking Notes
             </button>
@@ -222,6 +232,17 @@
               Next Card
             </button>
           </div>
+        </div>
+
+        <!-- AI Hints Panel -->
+        <div id="hint-panel" class="hidden rounded-2xl border border-amber-500/35 bg-amber-950/25 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">AI Hints</span>
+            <span id="hint-penalty-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200">
+              0 hints • 1.00× multiplier
+            </span>
+          </div>
+          <ol id="hint-list" class="list-decimal list-inside space-y-1.5 text-sm text-amber-100/95 leading-relaxed"></ol>
         </div>
 
         <!-- Step-by-Step Continuous Grading Output -->
@@ -671,6 +692,69 @@
           <button id="btn-install-pwa" type="button" class="w-full px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition min-h-[44px]">
             Install BathMike on Home Screen
           </button>
+        </div>
+      </div>
+
+      <!-- Patch Notes Databases -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="border-b border-slate-800 pb-3">
+          <h2 class="text-base font-bold text-white">Patch Notes Databases</h2>
+          <p class="text-xs text-slate-400">Question corrections &amp; general notes • Synced via Gist • Export/Copy for chat updates</p>
+        </div>
+
+        <div class="space-y-2.5">
+          <label for="gen-patch-note-input" class="block text-xs font-semibold text-slate-300">Add General Patch Note</label>
+          <textarea
+            id="gen-patch-note-input"
+            rows="3"
+            placeholder="Write a general note, bug fix, or feature request for the next update..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-400 transition"
+          ></textarea>
+          <button id="btn-add-gen-patch-note" type="button" class="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition">
+            Save General Patch Note
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-copy-patch-notes" type="button" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+              Copy Both DBs (JSON)
+            </button>
+            <button id="btn-export-patch-notes" type="button" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition">
+              Download patch-notes.json
+            </button>
+            <button id="btn-clear-patch-notes" type="button" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-semibold transition">
+              Clear All Notes
+            </button>
+          </div>
+
+          <div id="clear-patch-confirm-box" class="hidden pt-2 flex flex-wrap items-center justify-between gap-2 bg-rose-950/60 border border-rose-500/35 rounded-xl px-3.5 py-2.5 text-xs text-rose-200">
+            <span>Delete all Question &amp; General Patch Notes (synced across devices)?</span>
+            <div class="flex gap-2 shrink-0">
+              <button id="btn-clear-patch-yes" type="button" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">
+                Yes, Clear All
+              </button>
+              <button id="btn-clear-patch-no" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-300">Question Patch Notes</h3>
+            <span id="settings-q-patch-count" class="text-xs text-slate-400">0 notes</span>
+          </div>
+          <div id="settings-q-patch-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">General Patch Notes</h3>
+            <span id="settings-gen-patch-count" class="text-xs text-slate-400">0 notes</span>
+          </div>
+          <div id="settings-gen-patch-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
         </div>
       </div>
     </main>
@@ -3566,21 +3650,23 @@
           },
           {
             "id": 99,
-            "front": "Theorem 10.1.1 (full statement): Let (Xₙ : n ∈ ℕ) be a sequence of independent random variables such that, for some constants μ ∈ ℝ and M < ∞, 𝔼(Xₙ) = μ and 𝔼(Xₙ⁴) ≤ M for all n. Set Sₙ = X₁ + ⋯ + Xₙ. Then Sₙ/n → μ a.s. as n → ∞.",
+            "front": "Theorem 10.2.1 (full statement and proof — SLLN on canonical model)",
             "section": "10. Sums of Independent RVs",
-            "length_tier": "medium",
-            "requires_proof": false,
+            "length_tier": "long",
+            "requires_proof": true,
             "points_list": [
-              "Independent random variables $(X_n)$",
-              "Common mean $\\mathbb{E}(X_n) = \\mu$ and uniformly bounded fourth moments $\\mathbb{E}(X_n^4) \\le M < \\infty$",
-              "Conclusion: $S_n/n \\to \\mu$ a.s. as $n \\to \\infty$"
+              "Statement: Let $m$ be a probability measure on $\\mathbb{R}$ with $\\int_{\\mathbb{R}} |x|\\,m(dx) < \\infty$ and $\\int_{\\mathbb{R}} x\\,m(dx) = \\nu$. Let $(E, \\mathcal{E}, \\mu)$ be the canonical model for a sequence of independent random variables with law $m$. Then $\\mu(\\{x : (x_1 + \\cdots + x_n)/n \\to \\nu \\text{ as } n \\to \\infty\\}) = 1$.",
+              "Invoke Theorem 9.2.1: the shift map $\\theta$ on the canonical space $E = \\mathbb{R}^{\\mathbb{N}}$ is measure-preserving and ergodic",
+              "Take the integrable coordinate function $f = X_1$ so the Birkhoff sum is $S_n(f) = f + f \\circ \\theta + \\cdots + f \\circ \\theta^{n-1} = X_1 + \\cdots + X_n$",
+              "Apply Birkhoff’s ergodic theorem to get $(X_1 + \\cdots + X_n)/n \\to \\bar{f}$ a.e. for an invariant function $\\bar{f}$, and ergodicity of $\\theta$ to deduce $\\bar{f} = c$ a.e. for a constant $c$",
+              "Apply von Neumann’s $L^1$ ergodic theorem so convergence also holds in $L^1$, identifying $c = \\mu(\\bar{f}) = \\lim_{n \\to \\infty} \\mu(S_n/n) = \\nu$"
             ],
             "technical_points": [
-              "Captures all defining conditions and edge cases accurately",
-              "Distinguishes the concept cleanly from closely related notions in Probability and Measure"
+              "States the integrability condition $\\int_{\\mathbb{R}} |x|\\,m(dx) < \\infty$, mean $\\nu = \\int_{\\mathbb{R}} x\\,m(dx)$, canonical model $(E, \\mathcal{E}, \\mu)$, and a.e. convergence conclusion cleanly",
+              "Links ergodicity (constant invariant limit) and von Neumann $L^1$ convergence (identifying the constant as $\\nu$) without circularity"
             ],
-            "detailed_answer": "Theorem 10.1.1 (Strong Law of Large Numbers for finite fourth moment): Let $(X_n : n \\in \\mathbb{N})$ be a sequence of independent random variables such that, for some constants $\\mu \\in \\mathbb{R}$ and $M < \\infty$, $\\mathbb{E}(X_n) = \\mu$ and $\\mathbb{E}(X_n^4) \\le M$ for all $n$. Set $S_n = X_1 + \\cdots + X_n$. Then $S_n/n \\to \\mu$ a.s. as $n \\to \\infty$.",
-            "marking_notes": "No proof required. Plain-English answers omitting symbols are never penalized."
+            "detailed_answer": "Theorem 10.2.1 (Strong Law of Large Numbers on the canonical model): Let $m$ be a probability measure on $\\mathbb{R}$ with $\\int_{\\mathbb{R}} |x|\\,m(dx) < \\infty$ and $\\int_{\\mathbb{R}} x\\,m(dx) = \\nu$. Let $(E, \\mathcal{E}, \\mu)$ be the canonical model for a sequence of independent random variables with law $m$. Then $\\mu(\\{x : (x_1 + \\cdots + x_n)/n \\to \\nu \\text{ as } n \\to \\infty\\}) = 1$. Proof: By Theorem 9.2.1, the shift map $\\theta$ on $E$ is measure-preserving and ergodic. The coordinate function $f = X_1$ is integrable and $S_n(f) = f + f \\circ \\theta + \\cdots + f \\circ \\theta^{n-1} = X_1 + \\cdots + X_n$. So $(X_1 + \\cdots + X_n)/n \\to \\bar{f}$ a.e., for some invariant function $\\bar{f}$, by Birkhoff’s ergodic theorem. Moreover, this convergence holds also in $L^1$ by von Neumann’s ergodic theorem. Since $\\theta$ is ergodic, $\\bar{f} = c$ a.e. for some constant $c$, and then $c = \\mu(\\bar{f}) = \\lim_{n \\to \\infty} \\mu(S_n/n) = \\nu$.",
+            "marking_notes": "Proof card (30 statement / 60 proof / 10 precision). Explicitly stating you do not know the proof scores 0 on the proof part. Plain-English answers omitting symbols are never penalized."
           },
           {
             "id": 100,
@@ -6805,6 +6891,7 @@
     const SETTINGS_KEY = "ds_flashcards_settings_v3";
     const ANALYTICS_KEY = "ds_flashcards_analytics_v1";
     const SYNC_META_KEY = "ds_flashcards_sync_meta_v1";
+    const PATCH_NOTES_KEY = "ds_flashcards_patch_notes_v1";
     const SYNC_GIST_FILENAME = "bathmike-sync-v1.json";
     const MAX_CARD_DURATION_MS = 15 * 60 * 1000; // 15 minutes cap per graded card
     const SLOTS_COUNT = 15;
@@ -7301,6 +7388,183 @@
       }
     }
 
+    function defaultPatchNotesDb() {
+      return { questionNotes: [], generalNotes: [], deletedIds: {} };
+    }
+
+    function makePatchNoteId(prefix = "pn") {
+      try {
+        if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+          return `${prefix}-${crypto.randomUUID()}`;
+        }
+      } catch {
+        // Fallback below
+      }
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function sanitizeQuestionPatchNote(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const id = typeof raw.id === "string" ? raw.id.trim() : "";
+      const note = typeof raw.note === "string" ? raw.note.trim() : "";
+      if (!id || !note) return null;
+      const createdAtNum = Number(raw.createdAt);
+      const createdAt = Number.isFinite(createdAtNum) && createdAtNum >= 0 ? createdAtNum : 0;
+      const courseId = typeof raw.courseId === "string" ? raw.courseId.trim() : "";
+      const courseBadge = typeof raw.courseBadge === "string" && raw.courseBadge.trim()
+        ? raw.courseBadge.trim()
+        : (COURSES[courseId]?.badge || "");
+      const cardIdNum = Number(raw.cardId);
+      const cardId = Number.isFinite(cardIdNum) && cardIdNum >= 0 ? cardIdNum : 0;
+      const cardFront = typeof raw.cardFront === "string" ? raw.cardFront : "";
+      const gradeNum = Number(raw.grade);
+      const grade = Number.isFinite(gradeNum) ? gradeNum : 0;
+      const rawGradeNum = Number(raw.rawGrade);
+      const rawGrade = Number.isFinite(rawGradeNum) ? rawGradeNum : grade;
+      const hintsNum = Number(raw.hintsUsed);
+      const hintsUsed = Number.isFinite(hintsNum) && hintsNum >= 0 ? Math.floor(hintsNum) : 0;
+      const answer = typeof raw.answer === "string" ? raw.answer : "";
+      return {
+        id,
+        createdAt,
+        courseId,
+        courseBadge,
+        cardId,
+        cardFront,
+        grade,
+        rawGrade,
+        hintsUsed,
+        answer,
+        note
+      };
+    }
+
+    function sanitizeGeneralPatchNote(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const id = typeof raw.id === "string" ? raw.id.trim() : "";
+      const note = typeof raw.note === "string" ? raw.note.trim() : "";
+      if (!id || !note) return null;
+      const createdAtNum = Number(raw.createdAt);
+      const createdAt = Number.isFinite(createdAtNum) && createdAtNum >= 0 ? createdAtNum : 0;
+      return { id, createdAt, note };
+    }
+
+    function sanitizePatchNotesDb(raw) {
+      const out = defaultPatchNotesDb();
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+
+      if (raw.deletedIds && typeof raw.deletedIds === "object" && !Array.isArray(raw.deletedIds)) {
+        for (const [id, tsRaw] of Object.entries(raw.deletedIds)) {
+          const cleanId = typeof id === "string" ? id.trim() : "";
+          const ts = Number(tsRaw);
+          if (cleanId && Number.isFinite(ts) && ts >= 0) {
+            out.deletedIds[cleanId] = ts;
+          }
+        }
+      }
+
+      const qMap = new Map();
+      if (Array.isArray(raw.questionNotes)) {
+        for (const item of raw.questionNotes) {
+          const clean = sanitizeQuestionPatchNote(item);
+          if (!clean || out.deletedIds[clean.id] !== undefined) continue;
+          const prev = qMap.get(clean.id);
+          if (!prev || clean.createdAt >= prev.createdAt) {
+            qMap.set(clean.id, clean);
+          }
+        }
+      }
+      out.questionNotes = Array.from(qMap.values()).sort((a, b) => (b.createdAt - a.createdAt) || a.id.localeCompare(b.id));
+
+      const gMap = new Map();
+      if (Array.isArray(raw.generalNotes)) {
+        for (const item of raw.generalNotes) {
+          const clean = sanitizeGeneralPatchNote(item);
+          if (!clean || out.deletedIds[clean.id] !== undefined) continue;
+          const prev = gMap.get(clean.id);
+          if (!prev || clean.createdAt >= prev.createdAt) {
+            gMap.set(clean.id, clean);
+          }
+        }
+      }
+      out.generalNotes = Array.from(gMap.values()).sort((a, b) => (b.createdAt - a.createdAt) || a.id.localeCompare(b.id));
+
+      return out;
+    }
+
+    function loadPatchNotesDb() {
+      try {
+        const raw = localStorage.getItem(PATCH_NOTES_KEY);
+        if (!raw) return defaultPatchNotesDb();
+        return sanitizePatchNotesDb(JSON.parse(raw));
+      } catch {
+        return defaultPatchNotesDb();
+      }
+    }
+
+    function savePatchNotesDb(db) {
+      const clean = sanitizePatchNotesDb(db);
+      try {
+        localStorage.setItem(PATCH_NOTES_KEY, JSON.stringify(clean));
+      } catch {
+        // Ignore storage write errors
+      }
+      return clean;
+    }
+
+    function mergePatchNotesDb(localRaw, remoteRaw) {
+      const loc = sanitizePatchNotesDb(localRaw);
+      const rem = sanitizePatchNotesDb(remoteRaw);
+      const deletedIds = { ...loc.deletedIds };
+      for (const [id, ts] of Object.entries(rem.deletedIds)) {
+        deletedIds[id] = Math.max(deletedIds[id] || 0, ts);
+      }
+
+      const qMap = new Map();
+      for (const item of [...loc.questionNotes, ...rem.questionNotes]) {
+        if (deletedIds[item.id] !== undefined) continue;
+        const prev = qMap.get(item.id);
+        if (!prev || item.createdAt >= prev.createdAt) {
+          qMap.set(item.id, item);
+        }
+      }
+
+      const gMap = new Map();
+      for (const item of [...loc.generalNotes, ...rem.generalNotes]) {
+        if (deletedIds[item.id] !== undefined) continue;
+        const prev = gMap.get(item.id);
+        if (!prev || item.createdAt >= prev.createdAt) {
+          gMap.set(item.id, item);
+        }
+      }
+
+      return sanitizePatchNotesDb({
+        questionNotes: Array.from(qMap.values()),
+        generalNotes: Array.from(gMap.values()),
+        deletedIds
+      });
+    }
+
+    function buildPatchNotesExportPayload(db = patchNotesDb) {
+      const clean = sanitizePatchNotesDb(db);
+      return {
+        exportedAt: new Date().toISOString(),
+        appVersion: "1.5.1",
+        counts: {
+          questionNotes: clean.questionNotes.length,
+          generalNotes: clean.generalNotes.length
+        },
+        questionPatchNotes: clean.questionNotes.map((n) => ({
+          ...n,
+          createdAtIso: new Date(n.createdAt).toISOString()
+        })),
+        generalPatchNotes: clean.generalNotes.map((n) => ({
+          ...n,
+          createdAtIso: new Date(n.createdAt).toISOString()
+        }))
+      };
+    }
+
     function filterCardByReset(card, resetTs = 0) {
       const clean = sanitizeCardProgress(card);
       if (!resetTs || resetTs <= 0) return clean;
@@ -7420,7 +7684,8 @@
       return {
         courseResets: mergedResets,
         courses: mergedCourses,
-        analytics: mergedAnalyticsRaw
+        analytics: mergedAnalyticsRaw,
+        patchNotes: mergePatchNotesDb(localPayload?.patchNotes, remotePayload?.patchNotes)
       };
     }
 
@@ -8275,14 +8540,91 @@
       return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
+    function extractJsonObject(textOut) {
+      const cleanedJson = String(textOut ?? "")
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+      try {
+        return JSON.parse(cleanedJson);
+      } catch {
+        const firstBrace = cleanedJson.indexOf("{");
+        const lastBrace = cleanedJson.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          return JSON.parse(cleanedJson.slice(firstBrace, lastBrace + 1));
+        }
+        throw new Error("Invalid JSON from Gemini");
+      }
+    }
+
+    async function callGeminiJson({ model, apiKey, prompt, temperature = 0.15, timeoutMs = 20000 }) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const retryDelays = [450, 1100];
+      let lastErr = null;
+
+      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature,
+                responseMimeType: "application/json"
+              }
+            })
+          });
+
+          if (!resp.ok) {
+            let errMsg = `HTTP ${resp.status}`;
+            try {
+              const errData = await resp.json();
+              if (errData?.error?.message) {
+                errMsg = `HTTP ${resp.status}: ${errData.error.message}`;
+              }
+            } catch {
+              // Ignore non-JSON error body
+            }
+            const err = new Error(errMsg);
+            err.retryable = resp.status === 503 || resp.status === 429 || resp.status === 408 || resp.status >= 500;
+            throw err;
+          }
+
+          const data = await resp.json();
+          const parts = data?.candidates?.[0]?.content?.parts;
+          const textOut = Array.isArray(parts)
+            ? parts.filter((p) => !p?.thought && typeof p?.text === "string").map((p) => p.text).join("\n").trim()
+            : "";
+          if (!textOut) {
+            throw new Error("Empty Gemini response");
+          }
+
+          return extractJsonObject(textOut);
+        } catch (err) {
+          lastErr = err;
+          if (err?.retryable !== false && attempt < retryDelays.length) {
+            await sleepMs(retryDelays[attempt]);
+            continue;
+          }
+          break;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      throw lastErr || new Error("Network error");
+    }
+
     async function gradeWithGemini(card, answerText, cfg) {
       if (!cfg.apiKey || !cfg.apiKey.trim()) {
         return gradeOfflineContinuous(card, answerText);
       }
 
       const model = (typeof cfg.model === "string" && cfg.model.trim()) ? cfg.model.trim() : "gemini-3.5-flash";
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
-
       const n = card.points_list.length;
       const itemMaxList = card.requires_proof && n >= 2
         ? [30, ...Array.from({ length: n - 1 }, () => round1(60 / (n - 1)))]
@@ -8321,124 +8663,101 @@
         `Student answer: ${answerText}`
       ].join("\n");
 
-      const retryDelays = [450, 1100];
-      let lastErr = null;
+      try {
+        const parsed = await callGeminiJson({
+          model,
+          apiKey: cfg.apiKey.trim(),
+          prompt,
+          temperature: 0.15,
+          timeoutMs: 20000
+        });
 
-      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
-        try {
-          const resp = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.15,
-                responseMimeType: "application/json"
-              }
-            })
-          });
-
-          if (!resp.ok) {
-            let errMsg = `HTTP ${resp.status}`;
-            try {
-              const errData = await resp.json();
-              if (errData?.error?.message) {
-                errMsg = `HTTP ${resp.status}: ${errData.error.message}`;
-              }
-            } catch {
-              // Ignore non-JSON error body
-            }
-            const err = new Error(errMsg);
-            err.retryable = resp.status === 503 || resp.status === 429 || resp.status === 408 || resp.status >= 500;
-            throw err;
+        const rawScores = Array.isArray(parsed?.itemScores) ? parsed.itemScores : [];
+        const computed = computeContinuousTotal(card, rawScores, parsed?.precisionScore, answerText);
+        const reasons = Array.from({ length: n }, (_, idx) => {
+          if (computed.unattempted) return "Left unattempted (0).";
+          if (computed.noProofExplicit && card.requires_proof && idx > 0) {
+            return "Proof step left unattempted (0). To improve, outline the main flow and key idea of this step.";
           }
+          const r = parsed?.itemReasons?.[idx];
+          const cleanedReason = typeof r === "string" ? cleanPlainFeedbackText(r) : "";
+          if (cleanedReason) return cleanedReason;
+          return computed.itemAllocations[idx] >= itemMaxList[idx]
+            ? "Full marks — core idea covered clearly."
+            : "To improve this part, make sure to cover: " + latexToPlainText(card.points_list[idx]);
+        });
+        const rawPrecisionReason = typeof parsed?.precisionReason === "string"
+          ? cleanPlainFeedbackText(parsed.precisionReason)
+          : "";
+        const precisionReason = computed.unattempted
+          ? "Answer left unattempted (0/10)."
+          : rawPrecisionReason || (
+              computed.precision >= 10
+                ? "Full marks — mathematically accurate with no major improvements needed."
+                : "To improve precision, clarify: " + (
+                    Array.isArray(card.technical_points) && card.technical_points.length > 0
+                      ? latexToPlainText(card.technical_points.join("; "))
+                      : "definitions, hypotheses, and edge cases."
+                  )
+            );
+        const { markupSegments, missingNotes } = normalizeTeacherMarkup(card, answerText, parsed, computed);
+        const rawSummary = typeof parsed?.summary === "string" ? cleanPlainFeedbackText(parsed.summary) : "";
 
-          const data = await resp.json();
-          const parts = data?.candidates?.[0]?.content?.parts;
-          const textOut = Array.isArray(parts)
-            ? parts.filter((p) => !p?.thought && typeof p?.text === "string").map((p) => p.text).join("\n").trim()
-            : "";
-          if (!textOut) {
-            throw new Error("Empty Gemini response");
-          }
+        return {
+          ...computed,
+          itemMaxList,
+          reasons,
+          precisionReason,
+          markupSegments,
+          missingNotes,
+          summary: rawSummary || "Step-by-step continuous evaluation completed.",
+          engine: model
+        };
+      } catch (lastErr) {
+        const fallback = gradeOfflineContinuous(card, answerText);
+        fallback.summary = `${fallback.summary} (Gemini unavailable after retries: ${lastErr?.message || "network error"})`;
+        fallback.engine = "Offline Fallback";
+        return fallback;
+      }
+    }
 
-          const cleanedJson = textOut
-            .replace(/^```(?:json)?\s*/i, "")
-            .replace(/\s*```$/i, "")
-            .trim();
-          let parsed;
-          try {
-            parsed = JSON.parse(cleanedJson);
-          } catch {
-            const firstBrace = cleanedJson.indexOf("{");
-            const lastBrace = cleanedJson.lastIndexOf("}");
-            if (firstBrace !== -1 && lastBrace > firstBrace) {
-              parsed = JSON.parse(cleanedJson.slice(firstBrace, lastBrace + 1));
-            } else {
-              throw new Error("Invalid JSON from Gemini");
-            }
-          }
-
-          const rawScores = Array.isArray(parsed?.itemScores) ? parsed.itemScores : [];
-          const computed = computeContinuousTotal(card, rawScores, parsed?.precisionScore, answerText);
-          const reasons = Array.from({ length: n }, (_, idx) => {
-            if (computed.unattempted) return "Left unattempted (0).";
-            if (computed.noProofExplicit && card.requires_proof && idx > 0) {
-              return "Proof step left unattempted (0). To improve, outline the main flow and key idea of this step.";
-            }
-            const r = parsed?.itemReasons?.[idx];
-            const cleanedReason = typeof r === "string" ? cleanPlainFeedbackText(r) : "";
-            if (cleanedReason) return cleanedReason;
-            return computed.itemAllocations[idx] >= itemMaxList[idx]
-              ? "Full marks — core idea covered clearly."
-              : "To improve this part, make sure to cover: " + latexToPlainText(card.points_list[idx]);
-          });
-          const rawPrecisionReason = typeof parsed?.precisionReason === "string"
-            ? cleanPlainFeedbackText(parsed.precisionReason)
-            : "";
-          const precisionReason = computed.unattempted
-            ? "Answer left unattempted (0/10)."
-            : rawPrecisionReason || (
-                computed.precision >= 10
-                  ? "Full marks — mathematically accurate with no major improvements needed."
-                  : "To improve precision, clarify: " + (
-                      Array.isArray(card.technical_points) && card.technical_points.length > 0
-                        ? latexToPlainText(card.technical_points.join("; "))
-                        : "definitions, hypotheses, and edge cases."
-                    )
-              );
-          const { markupSegments, missingNotes } = normalizeTeacherMarkup(card, answerText, parsed, computed);
-          const rawSummary = typeof parsed?.summary === "string" ? cleanPlainFeedbackText(parsed.summary) : "";
-
-          return {
-            ...computed,
-            itemMaxList,
-            reasons,
-            precisionReason,
-            markupSegments,
-            missingNotes,
-            summary: rawSummary || "Step-by-step continuous evaluation completed.",
-            engine: model
-          };
-        } catch (err) {
-          lastErr = err;
-          if (err?.retryable !== false && attempt < retryDelays.length) {
-            await sleepMs(retryDelays[attempt]);
-            continue;
-          }
-          break;
-        } finally {
-          clearTimeout(timer);
-        }
+    async function getHintWithGemini(card, currentAnswer, previousHints, cfg) {
+      const apiKey = typeof cfg?.apiKey === "string" ? cfg.apiKey.trim() : "";
+      if (!apiKey) {
+        const err = new Error("Missing API key");
+        err.code = "NO_API_KEY";
+        throw err;
       }
 
-      const fallback = gradeOfflineContinuous(card, answerText);
-      fallback.summary = `${fallback.summary} (Gemini unavailable after retries: ${lastErr?.message || "network error"})`;
-      fallback.engine = "Offline Fallback";
-      return fallback;
+      const model = (typeof cfg?.model === "string" && cfg.model.trim()) ? cfg.model.trim() : "gemini-3.5-flash";
+      const prompt = [
+        "You are a supportive mathematics tutor giving ONE small, targeted hint for a flashcard question.",
+        "The student already knows most of the material and is blocked by one small piece of missing information. Compare their current draft answer to the reference answer and rubric items, find the SINGLE most helpful next missing piece or bottleneck, and give a concise 1–3 sentence nudge that helps them make progress WITHOUT giving away the full answer or writing out the full proof.",
+        "Do NOT repeat anything already covered in the student's current answer or in previousHints. If the student's answer is empty, nudge them toward the opening setup/definition or first step of the argument.",
+        "Write in PLAIN ENGLISH ONLY — NO LaTeX, NO $ signs, NO backslash commands.",
+        "Return strict JSON only: { \"hint\": \"...\" }",
+        "",
+        `Card #${card.id}: ${card.front}`,
+        `requires_proof: ${card.requires_proof}`,
+        `Items: ${JSON.stringify(card.points_list)}`,
+        `Technical benchmarks: ${JSON.stringify(card.technical_points)}`,
+        `Reference answer: ${card.detailed_answer}`,
+        `Student's current draft answer: ${currentAnswer || "(empty)"}`,
+        `Previous hints already given: ${JSON.stringify(Array.isArray(previousHints) ? previousHints : [])}`
+      ].join("\n");
+
+      const parsed = await callGeminiJson({
+        model,
+        apiKey,
+        prompt,
+        temperature: 0.25,
+        timeoutMs: 15000
+      });
+      const hint = cleanPlainFeedbackText(parsed?.hint);
+      if (!hint) {
+        throw new Error("Gemini returned an empty hint");
+      }
+      return { hint, engine: model };
     }
 
     // Application state
@@ -8446,6 +8765,7 @@
     let progress = loadProgress(settings.courseId);
     let analytics = loadAnalytics();
     let syncMeta = loadSyncMeta();
+    let patchNotesDb = loadPatchNotesDb();
     let isSyncInFlight = false;
     let syncQueued = false;
     let autoSyncTimerId = null;
@@ -8463,6 +8783,13 @@
     let cardOpenedAtMs = Date.now();
     let currentCardId = 1;
     let activeGradeSeq = 0;
+    let currentCardHints = [];
+    let activeHintSeq = 0;
+    let speechRec = null;
+    let speechWantActive = false;
+    let speechBaseText = "";
+    let speechLastFinalText = "";
+    let speechRestartTimer = null;
     const courseResetEpochs = {};
 
     function resetGradeButton() {
@@ -8470,6 +8797,208 @@
       if (!btn) return;
       btn.disabled = false;
       btn.textContent = "Grade Answer";
+    }
+
+    function renderHintPanel() {
+      const panel = document.getElementById("hint-panel");
+      const list = document.getElementById("hint-list");
+      const badge = document.getElementById("hint-penalty-badge");
+      const btn = document.getElementById("btn-hint");
+      const count = currentCardHints.length;
+
+      if (count === 0) {
+        if (panel) panel.classList.add("hidden");
+        if (list) list.innerHTML = "";
+        if (badge) badge.textContent = "0 hints • 1.00× multiplier";
+        if (btn) btn.textContent = "Hint (0.9×)";
+        return;
+      }
+
+      const mult = Math.pow(0.9, count);
+      const nextMult = Math.pow(0.9, count + 1);
+      if (panel) panel.classList.remove("hidden");
+      if (badge) {
+        badge.textContent = `${count} ${count === 1 ? "hint" : "hints"} used • ${mult.toFixed(2)}× score multiplier`;
+      }
+      if (list) {
+        list.innerHTML = currentCardHints.map((h) => `<li>${escapeHtml(h)}</li>`).join("");
+      }
+      if (btn) {
+        btn.textContent = `Another Hint (→ ${nextMult.toFixed(2)}×)`;
+      }
+    }
+
+    function resetCardHints() {
+      currentCardHints = [];
+      activeHintSeq += 1;
+      const btn = document.getElementById("btn-hint");
+      if (btn) btn.disabled = false;
+      renderHintPanel();
+    }
+
+    function getSpeechRecognitionCtor() {
+      return typeof window !== "undefined"
+        ? (window.SpeechRecognition || window.webkitSpeechRecognition || null)
+        : null;
+    }
+
+    function joinSpeechText(base, addition) {
+      const b = String(base ?? "");
+      const a = String(addition ?? "").trim();
+      if (!a) return b;
+      if (!b) return a;
+      return /\s$/.test(b) ? `${b}${a}` : `${b} ${a}`;
+    }
+
+    function updateMicUi(active, statusText = "") {
+      const btn = document.getElementById("btn-mic");
+      const dot = document.getElementById("mic-dot");
+      const label = document.getElementById("mic-label");
+      const statusEl = document.getElementById("mic-status");
+
+      if (btn) {
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.className = active
+          ? "inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/60 shadow-[0_0_12px_rgba(244,63,94,0.28)] text-xs font-semibold text-rose-100 transition"
+          : "inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition";
+      }
+      if (dot) {
+        dot.className = active
+          ? "w-2 h-2 rounded-full bg-rose-400 animate-pulse"
+          : "w-2 h-2 rounded-full bg-slate-400";
+      }
+      if (label) {
+        label.textContent = active ? "Stop Dictating" : "Speak Answer";
+      }
+      if (statusEl) {
+        if (active && statusText) {
+          statusEl.textContent = statusText;
+          statusEl.classList.remove("hidden");
+        } else {
+          statusEl.textContent = "";
+          statusEl.classList.add("hidden");
+        }
+      }
+    }
+
+    function stopDictation() {
+      if (speechRestartTimer) {
+        clearTimeout(speechRestartTimer);
+        speechRestartTimer = null;
+      }
+      speechWantActive = false;
+      const rec = speechRec;
+      speechRec = null;
+      if (rec) {
+        try {
+          rec.stop();
+        } catch {
+          // Ignore stop errors on already-ended sessions
+        }
+      }
+      updateMicUi(false);
+    }
+
+    function spawnSpeechSession() {
+      const Ctor = getSpeechRecognitionCtor();
+      if (!Ctor || !speechWantActive) {
+        stopDictation();
+        return;
+      }
+
+      const rec = new Ctor();
+      rec.lang = (typeof navigator !== "undefined" && navigator.language) ? navigator.language : "en-GB";
+      rec.continuous = true;
+      rec.interimResults = true;
+      speechRec = rec;
+
+      rec.onresult = (ev) => {
+        if (rec !== speechRec) return;
+        let sessionFinal = "";
+        let sessionInterim = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          const transcript = res?.[0]?.transcript || "";
+          if (res.isFinal) {
+            sessionFinal = joinSpeechText(sessionFinal, transcript);
+          } else {
+            sessionInterim = joinSpeechText(sessionInterim, transcript);
+          }
+        }
+        const finalClean = sessionFinal.trim();
+        const interimClean = sessionInterim.trim();
+        const answerBox = document.getElementById("answer-box");
+        if (answerBox && finalClean !== speechLastFinalText) {
+          answerBox.value = joinSpeechText(speechBaseText, finalClean);
+          speechLastFinalText = finalClean;
+        }
+        if (speechWantActive) {
+          updateMicUi(
+            true,
+            interimClean
+              ? `Listening: "${interimClean}"`
+              : "Listening... speak your answer in plain English (tap Stop when done)."
+          );
+        }
+      };
+
+      rec.onerror = (ev) => {
+        if (rec !== speechRec) return;
+        const code = ev?.error || "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          stopDictation();
+          showBanner("Microphone permission denied. Allow microphone access in your browser/app settings.", "warn");
+        } else if (code === "audio-capture") {
+          stopDictation();
+          showBanner("No microphone detected on this device.", "warn");
+        } else if (code === "network") {
+          stopDictation();
+          showBanner("Speech-to-text needs an internet connection.", "warn");
+        }
+      };
+
+      rec.onend = () => {
+        if (rec !== speechRec) return;
+        const answerBox = document.getElementById("answer-box");
+        if (answerBox) {
+          speechBaseText = answerBox.value;
+        }
+        speechLastFinalText = "";
+        speechRec = null;
+        if (speechWantActive) {
+          speechRestartTimer = setTimeout(() => {
+            speechRestartTimer = null;
+            if (speechWantActive) spawnSpeechSession();
+          }, 150);
+        } else {
+          updateMicUi(false);
+        }
+      };
+
+      try {
+        rec.start();
+      } catch {
+        stopDictation();
+        showBanner("Could not start microphone dictation. Try tapping Speak Answer again.", "warn");
+      }
+    }
+
+    function startDictation() {
+      const Ctor = getSpeechRecognitionCtor();
+      if (!Ctor) {
+        showBanner("Speech-to-text is not supported in this browser. Try Chrome on desktop or Android.", "warn");
+        return;
+      }
+      if (speechRestartTimer) {
+        clearTimeout(speechRestartTimer);
+        speechRestartTimer = null;
+      }
+      const answerBox = document.getElementById("answer-box");
+      speechBaseText = answerBox ? answerBox.value : "";
+      speechLastFinalText = "";
+      speechWantActive = true;
+      updateMicUi(true, "Listening... speak your answer in plain English (tap Stop when done).");
+      spawnSpeechSession();
     }
 
     function escapeHtml(str) {
@@ -8529,6 +9058,9 @@
         }
       }
 
+      if (tabName !== "study") {
+        stopDictation();
+      }
       if (tabName === "all58") renderAll58List();
       if (tabName === "progress") renderProgress();
       if (tabName === "settings") syncSettingsForm();
@@ -8631,6 +9163,8 @@
     }
 
     function openCard(cardId) {
+      stopDictation();
+      resetCardHints();
       activeGradeSeq += 1;
       resetGradeButton();
       const cards = getCourse(settings.courseId).cards;
@@ -8725,7 +9259,7 @@
       }
     }
 
-    function buildSyncDataObject(courseResets, courses, analyticsObj) {
+    function buildSyncDataObject(courseResets, courses, analyticsObj, patchNotesObj) {
       const cleanCourses = {};
       for (const cid of COURSE_ORDER) {
         const cards = getCourse(cid).cards;
@@ -8744,19 +9278,21 @@
       return {
         courseResets: cleanResets,
         courses: cleanCourses,
-        analytics: sanitizeAnalytics(analyticsObj)
+        analytics: sanitizeAnalytics(analyticsObj),
+        patchNotes: sanitizePatchNotesDb(patchNotesObj)
       };
     }
 
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.5",
+        appVersion: "1.5.1",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
         courses: dataObj.courses,
-        analytics: dataObj.analytics
+        analytics: dataObj.analytics,
+        patchNotes: dataObj.patchNotes
       };
     }
 
@@ -8796,7 +9332,7 @@
 
       try {
         const gistId = (settings.syncGistId || "").trim();
-        const localData = buildSyncDataObject(syncMeta.courseResets, loadAllCourseProgress(), analytics);
+        const localData = buildSyncDataObject(syncMeta.courseResets, loadAllCourseProgress(), analytics, patchNotesDb);
 
         if (!gistId) {
           const uploadPayload = buildGistUploadPayload(localData);
@@ -8879,6 +9415,7 @@
         }
         progress = merged.courses[settings.courseId] || loadProgress(settings.courseId);
         analytics = merged.analytics;
+        patchNotesDb = savePatchNotesDb(merged.patchNotes);
         syncMeta.courseResets = merged.courseResets;
         saveSyncMeta(syncMeta);
         syncDailySnapshots(merged.courses, Date.now());
@@ -8894,10 +9431,13 @@
           const mobBathDot = document.getElementById("mob-bath-dot");
           if (mobBathDot) mobBathDot.classList.toggle("hidden", !bathState.isComplete);
         }
+        if (!document.getElementById("view-settings").classList.contains("hidden")) {
+          renderPatchNotesSettings();
+        }
 
-        const outData = buildSyncDataObject(merged.courseResets, merged.courses, analytics);
+        const outData = buildSyncDataObject(merged.courseResets, merged.courses, analytics, patchNotesDb);
         const remoteCanonical = remotePayload
-          ? JSON.stringify(buildSyncDataObject(remotePayload.courseResets, remotePayload.courses, remotePayload.analytics))
+          ? JSON.stringify(buildSyncDataObject(remotePayload.courseResets, remotePayload.courses, remotePayload.analytics, remotePayload.patchNotes))
           : "";
         const outCanonical = JSON.stringify(outData);
 
@@ -8961,6 +9501,90 @@
       }
     }
 
+    function renderPatchNotesSettings() {
+      const qCountEl = document.getElementById("settings-q-patch-count");
+      const qListEl = document.getElementById("settings-q-patch-list");
+      const gCountEl = document.getElementById("settings-gen-patch-count");
+      const gListEl = document.getElementById("settings-gen-patch-list");
+
+      const qNotes = patchNotesDb.questionNotes || [];
+      const gNotes = patchNotesDb.generalNotes || [];
+
+      if (qCountEl) {
+        qCountEl.textContent = `${qNotes.length} ${qNotes.length === 1 ? "note" : "notes"}`;
+      }
+      if (qListEl) {
+        if (qNotes.length === 0) {
+          qListEl.innerHTML = `<div class="text-xs text-slate-500 italic py-2">No question patch notes yet. Save one after grading any card.</div>`;
+        } else {
+          qListEl.innerHTML = qNotes.map((n) => {
+            const badge = n.courseBadge || getCourse(n.courseId).badge;
+            const timeStr = n.createdAt ? formatShortDateTime(n.createdAt) : "—";
+            const ansSnippet = n.answer
+              ? (n.answer.length > 140 ? `${n.answer.slice(0, 140)}...` : n.answer)
+              : "";
+            const hintInfo = n.hintsUsed > 0 ? ` • ${n.hintsUsed} ${n.hintsUsed === 1 ? "hint" : "hints"}` : "";
+            return `
+              <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-semibold text-violet-300">
+                      ${escapeHtml(badge)} #${n.cardId} • Grade ${Number(n.grade).toFixed(1)}${hintInfo} • <span class="text-slate-400 font-normal">${escapeHtml(timeStr)}</span>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(n.cardFront)}</div>
+                  </div>
+                  <button type="button" data-delete-qnote="${escapeHtml(n.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-[11px] font-semibold text-rose-200 shrink-0 transition">
+                    Delete
+                  </button>
+                </div>
+                <p class="text-xs text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(n.note)}</p>
+                ${ansSnippet ? `<p class="text-[11px] text-slate-400 break-words"><span class="text-slate-500">Answer:</span> ${escapeHtml(ansSnippet)}</p>` : ""}
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      if (gCountEl) {
+        gCountEl.textContent = `${gNotes.length} ${gNotes.length === 1 ? "note" : "notes"}`;
+      }
+      if (gListEl) {
+        if (gNotes.length === 0) {
+          gListEl.innerHTML = `<div class="text-xs text-slate-500 italic py-2">No general patch notes yet.</div>`;
+        } else {
+          gListEl.innerHTML = gNotes.map((n) => {
+            const timeStr = n.createdAt ? formatShortDateTime(n.createdAt) : "—";
+            return `
+              <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-slate-400">${escapeHtml(timeStr)}</span>
+                  <button type="button" data-delete-gnote="${escapeHtml(n.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-[11px] font-semibold text-rose-200 shrink-0 transition">
+                    Delete
+                  </button>
+                </div>
+                <p class="text-xs text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(n.note)}</p>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    }
+
+    function deletePatchNoteById(kind, id) {
+      if (!id) return;
+      const now = Date.now();
+      const deletedIds = { ...(patchNotesDb.deletedIds || {}), [id]: now };
+      const questionNotes = kind === "question"
+        ? (patchNotesDb.questionNotes || []).filter((n) => n.id !== id)
+        : (patchNotesDb.questionNotes || []);
+      const generalNotes = kind === "general"
+        ? (patchNotesDb.generalNotes || []).filter((n) => n.id !== id)
+        : (patchNotesDb.generalNotes || []);
+      patchNotesDb = savePatchNotesDb({ questionNotes, generalNotes, deletedIds });
+      scheduleAutoSync();
+      renderPatchNotesSettings();
+    }
+
     function syncSettingsForm() {
       document.getElementById("set-course").value = settings.courseId;
       document.getElementById("set-model").value = settings.model;
@@ -8973,6 +9597,9 @@
       if (syncAutoEl) syncAutoEl.checked = settings.syncAuto !== false;
       refreshIdleSyncStatus();
       document.getElementById("reset-confirm-box").classList.add("hidden");
+      const clearPatchBox = document.getElementById("clear-patch-confirm-box");
+      if (clearPatchBox) clearPatchBox.classList.add("hidden");
+      renderPatchNotesSettings();
     }
 
     function formatScorePointTooltip(pt) {
@@ -10782,9 +11409,59 @@
       });
 
       document.getElementById("btn-next").addEventListener("click", () => {
+        stopDictation();
         const cards = getCourse(settings.courseId).cards;
         const picked = pickNextWeightedCard(cards, progress, currentCardId);
         openCard(picked.card.id);
+      });
+
+      document.getElementById("btn-mic").addEventListener("click", () => {
+        if (speechWantActive) {
+          stopDictation();
+        } else {
+          startDictation();
+        }
+      });
+
+      const hintBtn = document.getElementById("btn-hint");
+      hintBtn.addEventListener("click", async () => {
+        const reqHintSeq = activeHintSeq;
+        const reqCourseId = settings.courseId;
+        const reqCfg = { ...settings };
+        const cards = getCourse(reqCourseId).cards;
+        const card = cards.find((c) => c.id === currentCardId) || cards[0];
+        const reqCardId = card.id;
+        const currentAnswer = document.getElementById("answer-box").value.trim();
+        const prevHints = [...currentCardHints];
+
+        hintBtn.disabled = true;
+        hintBtn.textContent = "Thinking...";
+
+        try {
+          const hintRes = await getHintWithGemini(card, currentAnswer, prevHints, reqCfg);
+          if (
+            settings.courseId === reqCourseId &&
+            currentCardId === reqCardId &&
+            reqHintSeq === activeHintSeq &&
+            hintRes?.hint
+          ) {
+            currentCardHints.push(hintRes.hint);
+            renderHintPanel();
+          }
+        } catch (err) {
+          if (reqHintSeq === activeHintSeq) {
+            if (err?.code === "NO_API_KEY") {
+              showBanner("Add a Gemini API key in Settings to use AI Hints.", "warn");
+            } else {
+              showBanner(`Could not fetch hint: ${err?.message || "Network error"}`, "warn");
+            }
+          }
+        } finally {
+          if (reqHintSeq === activeHintSeq) {
+            hintBtn.disabled = false;
+            renderHintPanel();
+          }
+        }
       });
 
       document.getElementById("btn-reference").addEventListener("click", () => {
@@ -10797,6 +11474,7 @@
 
       const gradeBtn = document.getElementById("btn-grade");
       gradeBtn.addEventListener("click", async () => {
+        stopDictation();
         const answerText = document.getElementById("answer-box").value.trim();
         if (!answerText) {
           showBanner("Enter an answer before grading.", "warn");
@@ -10806,6 +11484,7 @@
         const reqSeq = ++activeGradeSeq;
         const reqCourseId = settings.courseId;
         const reqSettings = { ...settings };
+        const reqHintsUsed = currentCardHints.length;
         const reqResetEpoch = courseResetEpochs[reqCourseId] || 0;
         const reqDurationMs = Math.max(0, Math.min(MAX_CARD_DURATION_MS, Date.now() - cardOpenedAtMs));
         cardOpenedAtMs = Date.now();
@@ -10821,6 +11500,16 @@
           if ((courseResetEpochs[reqCourseId] || 0) !== reqResetEpoch) {
             return;
           }
+
+          const rawTotal = res.total;
+          const hintMultiplier = Math.pow(0.9, reqHintsUsed);
+          const finalTotal = reqHintsUsed > 0
+            ? round1(Math.max(0, Math.min(100, rawTotal * hintMultiplier)))
+            : rawTotal;
+          res.rawTotal = rawTotal;
+          res.hintsUsed = reqHintsUsed;
+          res.hintMultiplier = hintMultiplier;
+          res.total = finalTotal;
 
           const reviewedAt = Date.now();
           let updatedBase;
@@ -10889,6 +11578,11 @@
               `;
             }).join("");
 
+            const hintPenaltyHtml = res.hintsUsed > 0
+              ? `<div class="text-xs text-amber-300 mt-0.5">Hint penalty: ${res.rawTotal.toFixed(1)} × ${res.hintMultiplier.toFixed(2)} (${res.hintsUsed} ${res.hintsUsed === 1 ? "hint" : "hints"})</div>`
+              : "";
+            const qNotesTotal = (patchNotesDb.questionNotes || []).length;
+
             panel.innerHTML = `
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -10896,6 +11590,7 @@
                   <div class="text-xs text-slate-400 mt-0.5">
                     Core: <strong class="text-slate-200">${res.coreScore.toFixed(1)}/90</strong> • Precision: <strong class="text-amber-300">${res.precision.toFixed(1)}/10</strong>
                   </div>
+                  ${hintPenaltyHtml}
                 </div>
                 <div class="text-right">
                   <div class="text-2xl font-extrabold text-sky-400">${res.total.toFixed(1)}<span class="text-sm text-slate-400">/100</span></div>
@@ -10914,8 +11609,73 @@
                   <p class="text-xs text-slate-300">${escapeHtml(res.precisionReason || "")}</p>
                 </div>
               </div>
+              <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="q-patch-note-input" class="text-xs font-bold uppercase tracking-wider text-violet-300">
+                    Question Patch Note (Optional)
+                  </label>
+                  <span id="q-patch-note-count" class="text-[11px] text-slate-400">${qNotesTotal} saved</span>
+                </div>
+                <textarea
+                  id="q-patch-note-input"
+                  rows="2"
+                  placeholder="Note any correction to this flashcard, rubric, or marking (saves card ID, your grade, and your answer)..."
+                  class="w-full bg-slate-900/90 border border-slate-700/90 rounded-xl p-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-400 transition"
+                ></textarea>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="q-patch-note-status" class="text-xs text-emerald-300"></span>
+                  <button id="btn-save-q-patch-note" type="button" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">
+                    Save Question Patch Note
+                  </button>
+                </div>
+              </div>
             `;
             renderMathInEl(panel.querySelector(".rubric-breakdown"));
+
+            const saveQNoteBtn = document.getElementById("btn-save-q-patch-note");
+            if (saveQNoteBtn) {
+              saveQNoteBtn.addEventListener("click", () => {
+                const inputEl = document.getElementById("q-patch-note-input");
+                const statusEl = document.getElementById("q-patch-note-status");
+                const countEl = document.getElementById("q-patch-note-count");
+                const noteText = inputEl ? inputEl.value.trim() : "";
+                if (!noteText) {
+                  if (statusEl) {
+                    statusEl.className = "text-xs text-amber-300";
+                    statusEl.textContent = "Write a note before saving.";
+                  }
+                  return;
+                }
+                const entry = sanitizeQuestionPatchNote({
+                  id: makePatchNoteId("qn"),
+                  createdAt: Date.now(),
+                  courseId: reqCourseId,
+                  courseBadge: getCourse(reqCourseId).badge,
+                  cardId: reqCardId,
+                  cardFront: card.front,
+                  grade: res.total,
+                  rawGrade: res.rawTotal,
+                  hintsUsed: res.hintsUsed,
+                  answer: answerText,
+                  note: noteText
+                });
+                if (!entry) return;
+                patchNotesDb = savePatchNotesDb({
+                  ...patchNotesDb,
+                  questionNotes: [entry, ...(patchNotesDb.questionNotes || [])]
+                });
+                scheduleAutoSync();
+                if (inputEl) inputEl.value = "";
+                if (countEl) countEl.textContent = `${patchNotesDb.questionNotes.length} saved`;
+                if (statusEl) {
+                  statusEl.className = "text-xs text-emerald-300";
+                  statusEl.textContent = "Saved to Patch Notes DB ✓";
+                }
+                if (!document.getElementById("view-settings").classList.contains("hidden")) {
+                  renderPatchNotesSettings();
+                }
+              });
+            }
 
             renderStudy();
           } else if (settings.courseId === reqCourseId) {
@@ -10954,6 +11714,8 @@
         saveSettings(settings);
 
         if (switchedCourse) {
+          stopDictation();
+          resetCardHints();
           activeGradeSeq += 1;
           resetGradeButton();
           progress = loadProgress(settings.courseId);
@@ -11055,6 +11817,8 @@
         confirmBox.classList.add("hidden");
       });
       document.getElementById("btn-reset-yes").addEventListener("click", () => {
+        stopDictation();
+        resetCardHints();
         activeGradeSeq += 1;
         resetGradeButton();
         const resetTs = Date.now();
@@ -11114,6 +11878,109 @@
 
       document.getElementById("btn-sync-now").addEventListener("click", async () => {
         await syncWithGitHubGist({ silent: false });
+      });
+
+      document.getElementById("btn-add-gen-patch-note").addEventListener("click", () => {
+        const inputEl = document.getElementById("gen-patch-note-input");
+        const noteText = inputEl ? inputEl.value.trim() : "";
+        if (!noteText) {
+          showBanner("Write a general patch note before saving.", "warn");
+          return;
+        }
+        const entry = sanitizeGeneralPatchNote({
+          id: makePatchNoteId("gn"),
+          createdAt: Date.now(),
+          note: noteText
+        });
+        if (!entry) return;
+        patchNotesDb = savePatchNotesDb({
+          ...patchNotesDb,
+          generalNotes: [entry, ...(patchNotesDb.generalNotes || [])]
+        });
+        if (inputEl) inputEl.value = "";
+        scheduleAutoSync();
+        renderPatchNotesSettings();
+        showBanner("Saved general patch note.", "ok");
+      });
+
+      document.getElementById("btn-copy-patch-notes").addEventListener("click", async () => {
+        const jsonText = JSON.stringify(buildPatchNotesExportPayload(patchNotesDb), null, 2);
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(jsonText);
+            showBanner("Copied both Patch Notes DBs (JSON) to clipboard.", "ok");
+            return;
+          }
+        } catch {
+          // Fall through to legacy textarea copy fallback
+        }
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = jsonText;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (ok) {
+            showBanner("Copied both Patch Notes DBs (JSON) to clipboard.", "ok");
+          } else {
+            showBanner("Could not copy to clipboard — use Download patch-notes.json instead.", "warn");
+          }
+        } catch {
+          showBanner("Could not copy to clipboard — use Download patch-notes.json instead.", "warn");
+        }
+      });
+
+      document.getElementById("btn-export-patch-notes").addEventListener("click", () => {
+        try {
+          const jsonText = JSON.stringify(buildPatchNotesExportPayload(patchNotesDb), null, 2);
+          const blob = new Blob([jsonText], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `patch-notes-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showBanner("Downloaded patch-notes.json.", "ok");
+        } catch {
+          showBanner("Unable to download patch-notes.json.", "warn");
+        }
+      });
+
+      const clearPatchBox = document.getElementById("clear-patch-confirm-box");
+      document.getElementById("btn-clear-patch-notes").addEventListener("click", () => {
+        clearPatchBox.classList.remove("hidden");
+      });
+      document.getElementById("btn-clear-patch-no").addEventListener("click", () => {
+        clearPatchBox.classList.add("hidden");
+      });
+      document.getElementById("btn-clear-patch-yes").addEventListener("click", () => {
+        const now = Date.now();
+        const deletedIds = { ...(patchNotesDb.deletedIds || {}) };
+        for (const n of patchNotesDb.questionNotes || []) deletedIds[n.id] = now;
+        for (const n of patchNotesDb.generalNotes || []) deletedIds[n.id] = now;
+        patchNotesDb = savePatchNotesDb({ questionNotes: [], generalNotes: [], deletedIds });
+        clearPatchBox.classList.add("hidden");
+        scheduleAutoSync();
+        renderPatchNotesSettings();
+        showBanner("Cleared all patch notes.", "info");
+      });
+
+      document.getElementById("settings-q-patch-list").addEventListener("click", (ev) => {
+        const btn = ev.target?.closest?.("[data-delete-qnote]");
+        if (!btn) return;
+        deletePatchNoteById("question", btn.getAttribute("data-delete-qnote"));
+      });
+
+      document.getElementById("settings-gen-patch-list").addEventListener("click", (ev) => {
+        const btn = ev.target?.closest?.("[data-delete-gnote]");
+        if (!btn) return;
+        deletePatchNoteById("general", btn.getAttribute("data-delete-gnote"));
       });
 
       document.getElementById("btn-install-pwa").addEventListener("click", async () => {
