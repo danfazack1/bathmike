@@ -199,6 +199,9 @@
           </div>
         </div>
 
+        <!-- Prerequisite Gating Banner (shown when manually viewing a locked card) -->
+        <div id="card-prereq-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-200 flex flex-wrap items-center gap-1.5"></div>
+
         <!-- Answer Input & Primary Actions -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -278,11 +281,12 @@
     <!-- VIEW 2: ALL 58 CARDS -->
     <main id="view-all58" class="hidden space-y-3">
       <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="all58-heading" class="text-base font-bold text-white">All 58 Flashcards</h2>
             <p class="text-xs text-slate-400">Select any card to open it immediately in Study</p>
           </div>
+          <span id="all58-lock-summary" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 shrink-0"></span>
         </div>
         <input
           id="all58-search"
@@ -612,6 +616,13 @@
             <input id="set-apikey" type="password" placeholder="Leave empty to use built-in plain-English evaluator" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500" />
           </div>
 
+          <label class="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer select-none pt-1">
+            <input id="set-prereq-gating" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-sky-500 focus:ring-sky-500" />
+            <span>
+              <strong class="text-slate-200">Prerequisite gating (≥ 50)</strong> — hold back cards that rely heavily on earlier flashcards until those prerequisites reach rating 50.0.
+            </span>
+          </label>
+
           <button id="btn-save-settings" type="button" class="w-full px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
             Save Settings
           </button>
@@ -781,6 +792,33 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- Offline Fallback Confirmation Modal -->
+  <div id="offline-fallback-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="offline-modal-title">
+    <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+          <span>Gemini Unavailable</span>
+        </div>
+        <h2 id="offline-modal-title" class="text-lg font-bold text-white">Use Offline Grader or Wait for Gemini?</h2>
+        <p id="offline-modal-reason" class="text-xs text-slate-300 leading-relaxed"></p>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          The built-in offline grader uses keyword matching and is noticeably harsher on plain-English nuance. Your typed answer is safely kept in the box if you choose to retry or take a break.
+        </p>
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="btn-offline-retry" type="button" class="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+          Retry Gemini Now
+        </button>
+        <button id="btn-offline-wait" type="button" class="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-sm font-semibold transition">
+          Take a Break &amp; Wait (Keep My Answer)
+        </button>
+        <button id="btn-offline-proceed" type="button" class="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-200 text-sm font-semibold transition">
+          Use Offline Grader Anyway
+        </button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1251,16 +1289,16 @@
             "length_tier": "medium",
             "requires_proof": false,
             "points_list": [
-              "Generalises stability from a point to an invariant set $K$ (such as a periodic orbit) using point-to-set distance $d(x, K) = \\inf_{y \\in K} \\|x - y\\|$",
-              "Lyapunov stability: for every $\\varepsilon > 0$ there exists $\\delta > 0$ such that $d(x_0, K) < \\delta \\implies d(\\phi_t(x_0), K) < \\varepsilon$ for all $t \\ge 0$",
-              "Quasi-asymptotic stability: there exists $\\delta > 0$ such that $d(x_0, K) < \\delta \\implies \\lim_{t \\to +\\infty} d(\\phi_t(x_0), K) = 0$ (and failing both means unstable)"
+              "Let $K$ be a compact invariant set with a neighbourhood $U$ of $K$, and let $V : U \\to \\mathbb{R}$ be a $C^1$ function satisfying $V(x) = 0$ for all $x \\in K$ and $V(x) > 0$ for all $x \\in U \\setminus K$",
+              "Lyapunov stability: if $\\dot{V}(x) = \\nabla V(x) \\cdot f(x) \\le 0$ on $U$ (so $V$ is a Lyapunov function for $K$), then $K$ is Lyapunov stable (LS)",
+              "Quasi-asymptotic / asymptotic stability: if $\\dot{V}(x) = \\nabla V(x) \\cdot f(x) < 0$ for all $x \\in U \\setminus K$ (so $V$ is a strict Lyapunov function for $K$), then $K$ is quasi-asymptotically stable (QAS), and hence asymptotically stable (AS)"
             ],
             "technical_points": [
-              "Uses point-to-set distance $d(x, K)$ / neighbourhoods around $K$ rather than point-to-point distance",
-              "Covers Lyapunov stability, quasi-asymptotic stability, and instability for invariant sets $K$"
+              "States the hypotheses on $K$ (compact invariant set) and $V$ ($C^1$ on a neighbourhood $U$ of $K$, $V = 0$ on $K$, $V > 0$ on $U \\setminus K$)",
+              "Distinguishes $\\dot{V} \\le 0$ on $U$ (Lyapunov function $\\implies$ LS) from $\\dot{V} < 0$ on $U \\setminus K$ (strict Lyapunov function $\\implies$ QAS and hence AS)"
             ],
-            "detailed_answer": "For an invariant set $K$ such as a periodic orbit, stability is defined using the distance $d(x, K)$ to the set: $K$ is Lyapunov stable if for every $\\varepsilon > 0$ there exists $\\delta > 0$ such that $d(x_0, K) < \\delta$ implies $d(\\phi_t(x_0), K) < \\varepsilon$ for all $t \\ge 0$; quasi-asymptotically stable if there exists $\\delta > 0$ such that $d(x_0, K) < \\delta$ implies $\\lim_{t \\to +\\infty} d(\\phi_t(x_0), K) = 0$; and unstable otherwise.",
-            "marking_notes": "Theorem without proof. Distance/neighbourhoods around the invariant set, future containment for LS, and distance shrinking to zero for QAS are the core points."
+            "detailed_answer": "Let $K$ be a compact invariant set and let $U$ be a neighbourhood of $K$. Suppose there exists a $C^1$ function $V : U \\to \\mathbb{R}$ with $V(x) = 0$ for all $x \\in K$ and $V(x) > 0$ for all $x \\in U \\setminus K$. If $\\dot{V}(x) = \\nabla V(x) \\cdot f(x) \\le 0$ for all $x \\in U$ (a Lyapunov function for $K$), then $K$ is Lyapunov stable. If additionally $\\dot{V}(x) < 0$ for all $x \\in U \\setminus K$ (a strict Lyapunov function for $K$), then $K$ is quasi-asymptotically stable, and hence asymptotically stable.",
+            "marking_notes": "Theorem without proof. Core points are the setup on a compact invariant set $K$ with $V = 0$ on $K$ and $V > 0$ on $U \\setminus K$, $\\dot{V} \\le 0 \\implies$ LS, and strict $\\dot{V} < 0$ on $U \\setminus K \\implies$ QAS (hence AS)."
           },
           {
             "id": 27,
@@ -6909,6 +6947,50 @@
       "sfm-2026": 3,
       "am-2024": 3
     };
+    const PREREQ_UNLOCK_THRESHOLD = 50;
+    const COURSE_PREREQUISITES = {
+      "ds-2024": {
+        3:[2], 9:[8], 10:[7], 11:[6], 14:[12], 18:[17], 20:[17,19], 21:[17], 22:[15,18],
+        25:[23,24], 26:[23,24,28], 27:[17,25], 29:[23,28], 30:[25,28,29], 31:[11,28], 32:[25],
+        35:[34], 37:[36], 39:[9,11], 41:[40], 42:[14,41], 44:[19], 45:[44], 46:[43], 47:[43],
+        49:[48], 50:[43,49], 52:[51], 53:[51], 54:[52,53], 55:[52,53], 56:[48], 57:[56]
+      },
+      "pam-2026": {
+        2:[1], 3:[1], 6:[4,5], 8:[7], 9:[8], 12:[9,11], 13:[11], 14:[12], 15:[2], 16:[15],
+        17:[15], 18:[9,17], 19:[15], 20:[17], 22:[8,21], 23:[2,21], 25:[13,23,24], 26:[11],
+        27:[15,21], 28:[23,27], 29:[9,28], 30:[17,27], 34:[31,32], 35:[19,31,32], 36:[32,33],
+        37:[24,33], 38:[18,30], 40:[39], 41:[40], 42:[39], 43:[42], 45:[23,39], 47:[22,46],
+        48:[43], 49:[22], 50:[22,49], 51:[9,50], 52:[39,51], 53:[30,52], 57:[54,56], 58:[54,57],
+        59:[39,42,58], 61:[60], 63:[62], 64:[35], 66:[19,43,65], 67:[65], 68:[55,64,66,67],
+        70:[69], 71:[69], 72:[43,69], 74:[52,56,73], 75:[52,69,73], 77:[48,69,76], 78:[70,77],
+        79:[73,78], 80:[74,76], 81:[79,80], 82:[71,80,81], 84:[33,83], 85:[79,83], 87:[86],
+        88:[85,86,87], 90:[89], 91:[89,90], 92:[90], 94:[38,92,93], 95:[89], 96:[91,95],
+        97:[58,64,96], 98:[39], 99:[93,94,96,97], 100:[99], 101:[48,85,86]
+      },
+      "pos-2026": {
+        2:[1], 3:[1], 4:[3], 5:[3], 7:[5], 8:[7], 9:[5,7], 10:[9], 11:[9], 14:[12],
+        19:[4,6,17], 20:[7,14,16,19], 21:[4,7], 22:[14,20,21], 23:[20], 24:[5,20], 25:[4],
+        26:[14,20], 28:[27], 31:[7,27], 32:[31], 33:[20,27], 34:[33], 37:[35,36], 38:[37],
+        39:[27,38], 40:[38], 41:[37], 42:[38,41], 43:[38,41], 44:[37], 45:[38,44], 46:[41,44],
+        47:[42,44], 48:[37], 50:[44,48,49], 53:[52], 55:[54], 57:[56], 61:[60], 65:[62,64],
+        69:[68], 70:[68], 72:[15,71], 73:[71]
+      },
+      "sfm-2026": {
+        1:[2], 3:[2], 4:[2], 5:[2], 6:[2], 7:[1,4], 8:[7], 9:[1,5], 11:[12], 12:[1,10],
+        14:[13], 15:[10,13], 16:[14,15], 18:[17], 19:[17], 21:[14,15], 22:[1,20,21],
+        23:[20,21,22], 24:[14,17], 25:[22,24], 26:[21,23], 27:[24], 28:[23,27], 30:[21,29],
+        31:[20,29,30], 32:[31], 33:[27,29], 34:[29], 35:[18,21], 37:[36], 38:[36], 39:[36],
+        40:[36], 41:[36,39], 44:[20,36], 45:[40], 46:[45], 47:[36], 48:[45], 50:[44,49],
+        51:[21,49,50], 52:[47,49,50], 53:[29,43,49], 54:[18,49,50], 55:[54], 56:[54,55],
+        57:[54,55], 58:[54,57], 59:[19,48,50]
+      },
+      "am-2024": {
+        3:[2], 4:[1,3], 5:[3,4], 6:[5], 7:[2,5], 8:[5], 9:[8], 13:[12], 14:[13], 16:[15],
+        17:[15], 18:[16,17], 19:[17], 20:[17], 21:[12,17], 22:[13,17], 24:[23], 25:[23],
+        26:[25], 28:[27], 29:[27], 30:[28], 31:[28,30], 32:[28,29,30], 33:[32], 34:[32],
+        35:[32], 37:[36], 38:[37], 39:[34,35,38], 40:[39], 41:[40], 42:[41], 43:[8]
+      }
+    };
     const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
     function getProgressKey(courseId) {
@@ -6919,15 +7001,20 @@
       return COURSES[courseId] || COURSES["ds-2024"];
     }
 
-    function loadSettings() {
-      const fallback = {
+    function defaultSettings() {
+      return {
         courseId: "ds-2024",
         model: "gemini-3.5-flash",
         apiKey: "",
         syncToken: "",
         syncGistId: "",
-        syncAuto: true
+        syncAuto: true,
+        prereqGating: true
       };
+    }
+
+    function loadSettings() {
+      const fallback = defaultSettings();
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
         if (!raw) return fallback;
@@ -6942,7 +7029,8 @@
         const syncToken = parsed && typeof parsed.syncToken === "string" ? parsed.syncToken.trim() : "";
         const syncGistId = parsed && typeof parsed.syncGistId === "string" ? parsed.syncGistId.trim() : "";
         const syncAuto = parsed && typeof parsed.syncAuto === "boolean" ? parsed.syncAuto : true;
-        return { courseId, model, apiKey, syncToken, syncGistId, syncAuto };
+        const prereqGating = parsed ? parsed.prereqGating !== false : true;
+        return { courseId, model, apiKey, syncToken, syncGistId, syncAuto, prereqGating };
       } catch {
         return fallback;
       }
@@ -7549,7 +7637,7 @@
       const clean = sanitizePatchNotesDb(db);
       return {
         exportedAt: new Date().toISOString(),
-        appVersion: "1.5.1",
+        appVersion: "1.5.2",
         counts: {
           questionNotes: clean.questionNotes.length,
           generalNotes: clean.generalNotes.length
@@ -7903,15 +7991,57 @@
       return Math.max(0.005, weakness * timeUrgency * lenMult);
     }
 
-    function pickNextWeightedCard(cards, store, excludeId = null, nowMs = Date.now()) {
+    function getCardPrerequisiteIds(courseId, cardId) {
+      return COURSE_PREREQUISITES[courseId]?.[cardId] || [];
+    }
+
+    function getUnmetPrerequisites(courseId, cardId, progressStore) {
+      if (settings?.prereqGating === false) return [];
+      const prereqIds = getCardPrerequisiteIds(courseId, cardId);
+      if (prereqIds.length === 0) return [];
+      const cards = getCourse(courseId).cards;
+      const unmet = [];
+      for (const pid of prereqIds) {
+        const rating = computeBaseRating(progressStore?.[pid]?.scores);
+        if (rating < PREREQ_UNLOCK_THRESHOLD) {
+          const pCard = cards.find((c) => c.id === pid);
+          unmet.push({
+            id: pid,
+            front: pCard?.front || `Card #${pid}`,
+            rating
+          });
+        }
+      }
+      return unmet;
+    }
+
+    function isCardLocked(courseId, cardId, progressStore) {
+      return getUnmetPrerequisites(courseId, cardId, progressStore).length > 0;
+    }
+
+    function getEffectiveDrawWeight(courseId, card, progressStore, nowMs = Date.now()) {
+      if (isCardLocked(courseId, card.id, progressStore)) return 0;
+      return computeDrawWeight(card, progressStore?.[card.id], nowMs);
+    }
+
+    function pickNextWeightedCard(cards, store, excludeId = null, nowMs = Date.now(), courseId = settings.courseId) {
       if (!Array.isArray(cards) || cards.length === 0) return null;
-      const candidates = cards.length > 1 && excludeId !== null
-        ? cards.filter((c) => c.id !== excludeId)
-        : cards;
+      const unlockedCards = cards.filter((c) => !isCardLocked(courseId, c.id, store));
+      let candidates;
+      if (unlockedCards.length > 0) {
+        const nonExcluded = excludeId !== null
+          ? unlockedCards.filter((c) => c.id !== excludeId)
+          : unlockedCards;
+        candidates = nonExcluded.length > 0 ? nonExcluded : unlockedCards;
+      } else {
+        candidates = cards.length > 1 && excludeId !== null
+          ? cards.filter((c) => c.id !== excludeId)
+          : cards;
+      }
 
       const weights = candidates.map((c) => ({
         card: c,
-        weight: computeDrawWeight(c, store[c.id], nowMs)
+        weight: computeDrawWeight(c, store?.[c.id], nowMs)
       }));
       const total = weights.reduce((acc, item) => acc + item.weight, 0);
       let r = Math.random() * total;
@@ -8619,9 +8749,62 @@
       throw lastErr || new Error("Network error");
     }
 
-    async function gradeWithGemini(card, answerText, cfg) {
-      if (!cfg.apiKey || !cfg.apiKey.trim()) {
+    function promptOfflineFallbackChoice(reasonText, hasApiKey) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("offline-fallback-modal");
+        const reasonEl = document.getElementById("offline-modal-reason");
+        const retryBtn = document.getElementById("btn-offline-retry");
+        const waitBtn = document.getElementById("btn-offline-wait");
+        const proceedBtn = document.getElementById("btn-offline-proceed");
+
+        if (!modal || !waitBtn || !proceedBtn) {
+          resolve("wait");
+          return;
+        }
+
+        if (reasonEl) reasonEl.textContent = reasonText || "Gemini could not be reached.";
+        if (retryBtn) retryBtn.classList.toggle("hidden", !hasApiKey);
+        modal.classList.remove("hidden");
+
+        let settled = false;
+        const finish = (choice) => {
+          if (settled) return;
+          settled = true;
+          modal.classList.add("hidden");
+          if (retryBtn) retryBtn.removeEventListener("click", onRetry);
+          waitBtn.removeEventListener("click", onWait);
+          proceedBtn.removeEventListener("click", onProceed);
+          document.removeEventListener("keydown", onKeyDown);
+          resolve(choice);
+        };
+
+        const onRetry = () => finish("retry");
+        const onWait = () => finish("wait");
+        const onProceed = () => finish("offline");
+        const onKeyDown = (e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            finish("wait");
+          }
+        };
+
+        if (retryBtn) retryBtn.addEventListener("click", onRetry);
+        waitBtn.addEventListener("click", onWait);
+        proceedBtn.addEventListener("click", onProceed);
+        document.addEventListener("keydown", onKeyDown);
+      });
+    }
+
+    async function gradeWithGemini(card, answerText, cfg, options = {}) {
+      if (options?.forceOffline === true) {
         return gradeOfflineContinuous(card, answerText);
+      }
+
+      if (!cfg.apiKey || !cfg.apiKey.trim()) {
+        const err = new Error("No Gemini API key is configured in Settings.");
+        err.code = "GEMINI_UNAVAILABLE";
+        err.reason = "No Gemini API key is configured in Settings.";
+        throw err;
       }
 
       const model = (typeof cfg.model === "string" && cfg.model.trim()) ? cfg.model.trim() : "gemini-3.5-flash";
@@ -8714,10 +8897,11 @@
           engine: model
         };
       } catch (lastErr) {
-        const fallback = gradeOfflineContinuous(card, answerText);
-        fallback.summary = `${fallback.summary} (Gemini unavailable after retries: ${lastErr?.message || "network error"})`;
-        fallback.engine = "Offline Fallback";
-        return fallback;
+        const reason = `Gemini could not be reached (${lastErr?.message || "network error"}).`;
+        const err = new Error(reason);
+        err.code = "GEMINI_UNAVAILABLE";
+        err.reason = reason;
+        throw err;
       }
     }
 
@@ -8731,9 +8915,11 @@
 
       const model = (typeof cfg?.model === "string" && cfg.model.trim()) ? cfg.model.trim() : "gemini-3.5-flash";
       const prompt = [
-        "You are a supportive mathematics tutor giving ONE small, targeted hint for a flashcard question.",
-        "The student already knows most of the material and is blocked by one small piece of missing information. Compare their current draft answer to the reference answer and rubric items, find the SINGLE most helpful next missing piece or bottleneck, and give a concise 1–3 sentence nudge that helps them make progress WITHOUT giving away the full answer or writing out the full proof.",
-        "Do NOT repeat anything already covered in the student's current answer or in previousHints. If the student's answer is empty, nudge them toward the opening setup/definition or first step of the argument.",
+        "You are a supportive mathematics tutor giving ONE substantive, targeted hint for a flashcard question.",
+        "Compare the student's current draft answer to the reference answer and rubric items, find the SINGLE biggest missing step, equation, theorem, or condition blocking them, and give a concise hint.",
+        "SUBSTANCE OVER NAME-DROPPING: NEVER give a vague hint that merely names a theorem, equation, or method (such as 'use the Bohr-Sommerfeld quantisation condition' or 'use the time-independent Schrodinger equation') as if the student already recalls its exact formula or statement. Instead, briefly state WHAT that key equation, condition, or theorem actually says or looks like in plain English (e.g., its structure, key variables, or core relationship) so the student can immediately apply it to continue their answer.",
+        "TARGETED PROGRESS WITHOUT SPOILING: Give ONE focused piece (1–4 sentences) addressing the single biggest missing step or formula blocking the student's current draft — do NOT write out the full worked solution or give away later steps once this piece unblocks them.",
+        "Do NOT repeat anything already covered in the student's current answer or in previousHints. If the student's answer is empty, give the opening setup/definition or first substantive relation to get them started.",
         "Write in PLAIN ENGLISH ONLY — NO LaTeX, NO $ signs, NO backslash commands.",
         "Return strict JSON only: { \"hint\": \"...\" }",
         "",
@@ -9105,10 +9291,12 @@
 
       const weights = cards.map((c) => ({
         id: c.id,
-        w: computeDrawWeight(c, progress[c.id], now)
+        w: getEffectiveDrawWeight(settings.courseId, c, progress, now)
       }));
       const totalWeight = weights.reduce((a, b) => a + b.w, 0);
-      const curWeight = weights.find((x) => x.id === card.id)?.w ?? 1;
+      const curWeight = weights.find((x) => x.id === card.id)?.w ?? 0;
+      const unmetPrereqs = getUnmetPrerequisites(settings.courseId, card.id, progress);
+      const curLocked = unmetPrereqs.length > 0;
       const sharePct = totalWeight > 0 ? ((curWeight / totalWeight) * 100).toFixed(1) : "0.0";
 
       const rating = computeBaseRating(cardProg.scores);
@@ -9132,12 +9320,40 @@
       document.getElementById("card-review-info").textContent = formatReviewInfo(cardProg, now);
       document.getElementById("card-rating-bar").style.width = `${Math.max(0, Math.min(100, rating))}%`;
 
-      document.getElementById("meta-weight").textContent = curWeight.toFixed(2);
+      document.getElementById("meta-weight").textContent = curLocked ? `${curWeight.toFixed(2)} (Locked)` : curWeight.toFixed(2);
       document.getElementById("meta-length").textContent = `${lenMult.toFixed(2)}x`;
       document.getElementById("meta-share").textContent = `${sharePct}%`;
 
       document.getElementById("card-slots").textContent =
         `15 slots (oldest → newest): ${slots.map((v) => round1(v)).join(", ")}`;
+
+      const prereqBanner = document.getElementById("card-prereq-banner");
+      if (prereqBanner) {
+        if (curLocked) {
+          prereqBanner.classList.remove("hidden");
+          prereqBanner.innerHTML = "";
+          const lead = document.createElement("span");
+          lead.className = "font-semibold";
+          lead.textContent = `🔒 Prerequisite not yet ≥ ${PREREQ_UNLOCK_THRESHOLD}:`;
+          prereqBanner.appendChild(lead);
+          unmetPrereqs.forEach((p) => {
+            const jmp = document.createElement("button");
+            jmp.type = "button";
+            jmp.className = "px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-100 font-semibold transition";
+            jmp.title = `Open prerequisite #${p.id}: ${p.front}`;
+            jmp.textContent = `#${p.id} (${p.rating.toFixed(1)})`;
+            jmp.addEventListener("click", () => openCard(p.id));
+            prereqBanner.appendChild(jmp);
+          });
+          const tail = document.createElement("span");
+          tail.className = "text-amber-300/85";
+          tail.textContent = "— hidden from random draws until unlocked";
+          prereqBanner.appendChild(tail);
+        } else {
+          prereqBanner.classList.add("hidden");
+          prereqBanner.innerHTML = "";
+        }
+      }
 
       document.getElementById("ref-answer").textContent = card.detailed_answer;
 
@@ -9182,10 +9398,31 @@
       const q = document.getElementById("all58-search").value.trim().toLowerCase();
       const cards = getCourse(settings.courseId).cards;
       const container = document.getElementById("all58-list");
+      const summaryEl = document.getElementById("all58-lock-summary");
       container.innerHTML = "";
+
+      let unlockedCount = 0;
+      let lockedCount = 0;
+      const cardMetaMap = new Map();
+      for (const c of cards) {
+        const unmet = getUnmetPrerequisites(settings.courseId, c.id, progress);
+        const locked = unmet.length > 0;
+        if (locked) lockedCount += 1;
+        else unlockedCount += 1;
+        cardMetaMap.set(c.id, { unmet, locked });
+      }
+
+      if (summaryEl) {
+        summaryEl.textContent = lockedCount > 0
+          ? `${unlockedCount} unlocked • ${lockedCount} locked`
+          : `${unlockedCount} unlocked`;
+      }
 
       const filtered = cards.filter((c) => {
         if (!q) return true;
+        const locked = cardMetaMap.get(c.id)?.locked;
+        if (q === "locked") return Boolean(locked);
+        if (q === "unlocked") return !locked;
         return (
           String(c.id).includes(q) ||
           c.front.toLowerCase().includes(q) ||
@@ -9197,6 +9434,10 @@
         const cardProg = progress[c.id];
         const rating = computeBaseRating(cardProg?.scores);
         const tries = cardProg?.scores?.length || 0;
+        const meta = cardMetaMap.get(c.id);
+        const lockBadgeHtml = meta && meta.locked
+          ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-semibold text-amber-200">🔒 Needs ${escapeHtml(meta.unmet.map((p) => `#${p.id}`).join(", "))} ≥ ${PREREQ_UNLOCK_THRESHOLD}</span>`
+          : "";
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "w-full text-left bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3 transition flex items-center justify-between gap-3";
@@ -9204,6 +9445,7 @@
           <div class="min-w-0">
             <div class="text-xs font-bold text-sky-400">#${c.id} • <span class="text-slate-400 font-normal">${escapeHtml(c.section)}</span></div>
             <div class="text-sm font-semibold text-white truncate mt-0.5">${escapeHtml(c.front)}</div>
+            ${lockBadgeHtml}
           </div>
           <div class="text-right shrink-0">
             <div class="text-sm font-bold text-amber-300">${rating.toFixed(1)}</div>
@@ -9286,7 +9528,7 @@
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.5.1",
+        appVersion: "1.5.2",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
@@ -9589,6 +9831,8 @@
       document.getElementById("set-course").value = settings.courseId;
       document.getElementById("set-model").value = settings.model;
       document.getElementById("set-apikey").value = settings.apiKey;
+      const prereqEl = document.getElementById("set-prereq-gating");
+      if (prereqEl) prereqEl.checked = settings.prereqGating !== false;
       const syncTokenEl = document.getElementById("set-sync-token");
       const syncGistEl = document.getElementById("set-sync-gist");
       const syncAutoEl = document.getElementById("set-sync-auto");
@@ -11496,7 +11740,41 @@
         gradeBtn.textContent = "Grading...";
 
         try {
-          const res = await gradeWithGemini(card, answerText, reqSettings);
+          let forceOffline = false;
+          let res = null;
+          while (true) {
+            try {
+              res = await gradeWithGemini(card, answerText, reqSettings, { forceOffline });
+              break;
+            } catch (err) {
+              if (err?.code === "GEMINI_UNAVAILABLE") {
+                if (reqSeq !== activeGradeSeq || (courseResetEpochs[reqCourseId] || 0) !== reqResetEpoch) {
+                  return;
+                }
+                const hasApiKey = Boolean(reqSettings.apiKey && reqSettings.apiKey.trim());
+                const choice = await promptOfflineFallbackChoice(
+                  err.reason || err.message || "Gemini could not be reached.",
+                  hasApiKey
+                );
+                if (reqSeq !== activeGradeSeq || (courseResetEpochs[reqCourseId] || 0) !== reqResetEpoch) {
+                  return;
+                }
+                if (choice === "retry") {
+                  gradeBtn.disabled = true;
+                  gradeBtn.textContent = "Retrying Gemini...";
+                  continue;
+                }
+                if (choice === "offline") {
+                  forceOffline = true;
+                  continue;
+                }
+                showBanner("Paused grading — your answer is still in the box whenever Gemini is ready.", "info");
+                return;
+              }
+              throw err;
+            }
+          }
+
           if ((courseResetEpochs[reqCourseId] || 0) !== reqResetEpoch) {
             return;
           }
@@ -11513,7 +11791,13 @@
 
           const reviewedAt = Date.now();
           let updatedBase;
+          let prevBase;
+          let newlyUnlocked = [];
           if (settings.courseId === reqCourseId) {
+            prevBase = computeBaseRating(progress[reqCardId]?.scores);
+            const wasLockedSet = new Set(
+              cards.filter((c) => isCardLocked(reqCourseId, c.id, progress)).map((c) => c.id)
+            );
             if (!progress[reqCardId]) progress[reqCardId] = emptyCardProgress();
             if (!Array.isArray(progress[reqCardId].scoreEvents)) progress[reqCardId].scoreEvents = [];
             progress[reqCardId].scores.push(res.total);
@@ -11521,8 +11805,15 @@
             progress[reqCardId].lastReviewedAt = reviewedAt;
             saveProgress(reqCourseId, progress);
             updatedBase = computeBaseRating(progress[reqCardId].scores);
+            if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
+              newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, progress));
+            }
           } else {
             const otherProgress = loadProgress(reqCourseId);
+            prevBase = computeBaseRating(otherProgress[reqCardId]?.scores);
+            const wasLockedSet = new Set(
+              cards.filter((c) => isCardLocked(reqCourseId, c.id, otherProgress)).map((c) => c.id)
+            );
             if (!otherProgress[reqCardId]) otherProgress[reqCardId] = emptyCardProgress();
             if (!Array.isArray(otherProgress[reqCardId].scoreEvents)) otherProgress[reqCardId].scoreEvents = [];
             otherProgress[reqCardId].scores.push(res.total);
@@ -11530,6 +11821,9 @@
             otherProgress[reqCardId].lastReviewedAt = reviewedAt;
             saveProgress(reqCourseId, otherProgress);
             updatedBase = computeBaseRating(otherProgress[reqCardId].scores);
+            if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
+              newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, otherProgress));
+            }
           }
 
           const allStoresAfter = loadAllCourseProgress();
@@ -11678,11 +11972,21 @@
             }
 
             renderStudy();
+            if (newlyUnlocked.length > 0) {
+              const unlockList = newlyUnlocked.map((c) => `#${c.id}`).join(", ");
+              showBanner(`Unlocked ${newlyUnlocked.length} new ${newlyUnlocked.length === 1 ? "card" : "cards"}: ${unlockList}!`, "ok");
+            }
           } else if (settings.courseId === reqCourseId) {
             renderStats();
-            showBanner(`Saved grade for #${reqCardId} (${res.total.toFixed(1)}/100).`, "info");
+            const unlockNote = newlyUnlocked.length > 0
+              ? ` Unlocked ${newlyUnlocked.length} new ${newlyUnlocked.length === 1 ? "card" : "cards"}: ${newlyUnlocked.map((c) => `#${c.id}`).join(", ")}!`
+              : "";
+            showBanner(`Saved grade for #${reqCardId} (${res.total.toFixed(1)}/100).${unlockNote}`, newlyUnlocked.length > 0 ? "ok" : "info");
           } else {
-            showBanner(`Saved grade for ${getCourse(reqCourseId).badge} #${reqCardId} (${res.total.toFixed(1)}/100).`, "info");
+            const unlockNote = newlyUnlocked.length > 0
+              ? ` Unlocked ${newlyUnlocked.length} new ${newlyUnlocked.length === 1 ? "card" : "cards"}: ${newlyUnlocked.map((c) => `#${c.id}`).join(", ")}!`
+              : "";
+            showBanner(`Saved grade for ${getCourse(reqCourseId).badge} #${reqCardId} (${res.total.toFixed(1)}/100).${unlockNote}`, newlyUnlocked.length > 0 ? "ok" : "info");
           }
         } catch (err) {
           if (reqSeq === activeGradeSeq) {
@@ -11703,13 +12007,16 @@
           : "ds-2024";
         const nextModel = document.getElementById("set-model").value.trim() || "gemini-3.5-flash";
         const nextKey = document.getElementById("set-apikey").value.trim();
+        const prereqEl = document.getElementById("set-prereq-gating");
+        const nextPrereqGating = prereqEl ? Boolean(prereqEl.checked) : (settings.prereqGating !== false);
 
         const switchedCourse = nextCourseId !== settings.courseId;
         settings = {
           ...settings,
           courseId: nextCourseId,
           model: nextModel,
-          apiKey: nextKey
+          apiKey: nextKey,
+          prereqGating: nextPrereqGating
         };
         saveSettings(settings);
 
@@ -11719,8 +12026,9 @@
           activeGradeSeq += 1;
           resetGradeButton();
           progress = loadProgress(settings.courseId);
-          const firstCard = getCourse(settings.courseId).cards[0];
-          currentCardId = firstCard ? firstCard.id : 1;
+          const switchedCards = getCourse(settings.courseId).cards;
+          const picked = pickNextWeightedCard(switchedCards, progress, null);
+          currentCardId = picked?.card?.id ?? (switchedCards[0]?.id ?? 1);
           cardOpenedAtMs = Date.now();
           document.getElementById("all58-search").value = "";
           document.getElementById("answer-box").value = "";
@@ -11729,6 +12037,7 @@
         }
 
         renderStudy();
+        renderAll58List();
         setActiveTab("study");
         showBanner(`Saved settings for ${getCourse(settings.courseId).title} (${settings.model}).`, "ok");
       });
@@ -11834,9 +12143,12 @@
         analytics.reviewLog = analytics.reviewLog.filter((e) => e.courseId !== settings.courseId);
         syncDailySnapshots(loadAllCourseProgress(), resetTs, "reset");
         scheduleAutoSync();
+        const pickedAfterReset = pickNextWeightedCard(cards, progress, null);
+        currentCardId = pickedAfterReset?.card?.id ?? (cards[0]?.id ?? 1);
         cardOpenedAtMs = Date.now();
         document.getElementById("answer-box").value = "";
         document.getElementById("grade-panel").classList.add("hidden");
+        document.getElementById("ref-panel").classList.add("hidden");
         confirmBox.classList.add("hidden");
         renderStudy();
         setActiveTab("study");
