@@ -145,6 +145,65 @@
 
     <!-- VIEW 1: STUDY -->
     <main id="view-study" class="space-y-4">
+      <!-- Filtered Study & Cram Mode Bar -->
+      <section id="study-filter-bar" class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 sm:px-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <button id="btn-toggle-filters" type="button" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              <svg class="w-3.5 h-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+              <span>Filters &amp; Cram</span>
+            </button>
+            <span id="filter-active-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[11px] font-semibold"></span>
+          </div>
+          <span id="filter-match-count" class="text-xs text-slate-400 font-medium"></span>
+        </div>
+
+        <div id="study-filter-body" class="hidden pt-2.5 border-t border-slate-800 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="filter-section" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Lecture Section</label>
+              <select id="filter-section" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-sky-500">
+                <option value="all">All Sections</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Card Type</div>
+              <div class="grid grid-cols-3 gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                <button id="filter-type-all" type="button" class="px-2 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold transition">All</button>
+                <button id="filter-type-proof" type="button" class="px-2 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition">Proofs</button>
+                <button id="filter-type-nonproof" type="button" class="px-2 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition">Non-Proof</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Focus</div>
+              <div class="grid grid-cols-3 gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                <button id="filter-focus-all" type="button" class="px-2 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold transition">All</button>
+                <button id="filter-focus-weak" type="button" class="px-2 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition" title="Rating below 60">Weak &lt;60</button>
+                <button id="filter-focus-missed" type="button" class="px-2 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition" title="Scored under 50 today">Missed</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label class="inline-flex items-center gap-2 text-xs text-amber-200 cursor-pointer">
+                <input id="filter-cram-mode" type="checkbox" class="w-4 h-4 rounded accent-amber-500" />
+                <span><strong>Dry-Run Cram Mode</strong> <span class="text-amber-300/80">(practice grading; ratings &amp; stats unchanged)</span></span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input id="filter-override-lock" type="checkbox" class="w-4 h-4 rounded accent-sky-500" />
+                <span>Include Locked Cards</span>
+              </label>
+            </div>
+            <button id="btn-clear-filters" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      </section>
+
       <article class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -154,10 +213,22 @@
             <span id="card-section" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-medium">
               0 Introduction
             </span>
+            <span id="card-relearn-badge" class="hidden px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-200 text-xs font-semibold">
+              Relearn Retry
+            </span>
           </div>
-          <span id="card-length" class="px-3 py-1 rounded-full bg-slate-800/85 border border-slate-700 text-slate-300 text-xs font-semibold uppercase tracking-wide">
-            short • 1.15x
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-tts" type="button" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              🔊 Read Aloud
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 border border-slate-800 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="chk-tts-auto" type="checkbox" class="w-3.5 h-3.5 rounded accent-sky-500" />
+              <span>Auto-read</span>
+            </label>
+            <span id="card-length" class="px-3 py-1 rounded-full bg-slate-800/85 border border-slate-700 text-slate-300 text-xs font-semibold uppercase tracking-wide">
+              short • 1.15x
+            </span>
+          </div>
         </div>
 
         <div>
@@ -199,19 +270,29 @@
           </div>
         </div>
 
+        <!-- Dry-Run Cram Mode Banner -->
+        <div id="cram-mode-banner" class="hidden rounded-2xl border border-amber-500/45 bg-amber-950/40 px-3.5 py-2.5 text-xs font-semibold text-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <span>CRAM MODE — Practice grading only; ratings &amp; stats unchanged</span>
+        </div>
+
         <!-- Prerequisite Gating Banner (shown when manually viewing a locked card) -->
         <div id="card-prereq-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-200 flex flex-wrap items-center gap-1.5"></div>
 
         <!-- Answer Input & Primary Actions -->
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <label for="answer-box" class="block text-sm font-semibold text-slate-200">
               Your Plain-English Answer
             </label>
-            <button id="btn-mic" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition" aria-pressed="false">
-              <span id="mic-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span id="mic-label">Speak Answer</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-scratchpad" type="button" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                <span>Scratchpad</span>
+              </button>
+              <button id="btn-mic" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition" aria-pressed="false">
+                <span id="mic-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="mic-label">Speak Answer</span>
+              </button>
+            </div>
           </div>
           <div id="mic-status" class="hidden text-xs text-sky-300/90 italic px-1"></div>
           <textarea
@@ -220,6 +301,32 @@
             placeholder="Write your answer in plain English. For proof cards, state the result and outline the main intermediate steps without getting bogged down in analytic minutiae."
             class="w-full bg-slate-950/85 border border-slate-700/90 rounded-2xl p-3.5 text-sm sm:text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition"
           ></textarea>
+
+          <!-- In-App Maths Scratchpad / Whiteboard -->
+          <div id="scratchpad-panel" class="hidden rounded-2xl border border-slate-700/90 bg-slate-900/95 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btn-pad-pen" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold transition">Pen</button>
+                <button id="btn-pad-eraser" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">Eraser</button>
+                <button id="btn-pad-col-white" type="button" title="White ink" aria-label="White ink" class="w-6 h-6 rounded-full bg-slate-100 ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-900 transition"></button>
+                <button id="btn-pad-col-sky" type="button" title="Sky blue ink" aria-label="Sky blue ink" class="w-6 h-6 rounded-full bg-sky-400 border border-slate-700 transition"></button>
+                <button id="btn-pad-col-amber" type="button" title="Amber ink" aria-label="Amber ink" class="w-6 h-6 rounded-full bg-amber-400 border border-slate-700 transition"></button>
+                <button id="btn-pad-undo" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">Undo Stroke</button>
+                <button id="btn-pad-clear" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-semibold transition">Clear</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="chk-pad-spen" type="checkbox" class="w-3.5 h-3.5 rounded accent-sky-500" />
+                  <span>S Pen only</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="chk-pad-keep-ref" type="checkbox" class="w-3.5 h-3.5 rounded accent-sky-500" />
+                  <span>Keep on Ref</span>
+                </label>
+              </div>
+            </div>
+            <canvas id="scratchpad-canvas" class="w-full h-56 sm:h-64 rounded-xl bg-slate-950 border border-slate-700 cursor-crosshair block" style="touch-action: none;"></canvas>
+          </div>
 
           <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
             <button id="btn-grade" type="button" class="flex-1 px-4 py-3 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-sm transition">
@@ -246,6 +353,7 @@
             </span>
           </div>
           <ol id="hint-list" class="list-decimal list-inside space-y-1.5 text-sm text-amber-100/95 leading-relaxed"></ol>
+          <div id="hint-peek-bar" class="hidden pt-2 border-t border-amber-500/20 flex flex-wrap items-center gap-1.5"></div>
         </div>
 
         <!-- Step-by-Step Continuous Grading Output -->
@@ -258,6 +366,9 @@
               Detailed Reference Answer
             </h3>
             <p id="ref-answer" class="text-sm text-slate-200 leading-relaxed"></p>
+            <div id="ref-answer-occluded" class="hidden text-xs text-slate-400 italic bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2">
+              Reveal all steps or click "Show All" to view the full prose proof.
+            </div>
           </div>
 
           <div class="pt-3 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -265,6 +376,18 @@
               <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-2">
                 Key Ideas &amp; Proof Stages
               </h3>
+              <div id="ref-step-controls" class="hidden mb-2.5 flex flex-wrap items-center gap-1.5">
+                <button id="btn-step-mode" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">
+                  Step-by-Step: Off
+                </button>
+                <button id="btn-reveal-next-step" type="button" class="hidden px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-[11px] font-semibold text-white transition">
+                  Reveal Next Step (N)
+                </button>
+                <span id="ref-step-counter" class="hidden text-[11px] font-semibold text-sky-300 px-1.5"></span>
+                <button id="btn-reveal-all-steps" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">
+                  Show All
+                </button>
+              </div>
               <ul id="ref-points" class="list-disc list-inside space-y-1.5 text-sm text-slate-200"></ul>
             </div>
             <div>
@@ -273,6 +396,14 @@
               </h3>
               <div id="ref-notes" class="space-y-2 text-sm text-slate-300 leading-relaxed"></div>
             </div>
+          </div>
+
+          <div id="ref-peek-bar" class="pt-3 border-t border-slate-800 flex flex-wrap items-center gap-1.5">
+            <span id="ref-peek-label" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-0.5">Peek related:</span>
+            <div id="ref-peek-chips" class="contents"></div>
+            <button id="btn-open-peek-search" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sky-300 transition">
+              🔍 Peek Any Card
+            </button>
           </div>
         </div>
       </article>
@@ -509,6 +640,126 @@
         <div class="bg-slate-950/85 border border-slate-800/90 rounded-2xl p-3 sm:p-4 space-y-2">
           <div id="prog-mastery-hover" class="text-xs text-slate-400 min-h-[1rem]"></div>
           <div id="prog-mastery-svg" class="w-full overflow-hidden"></div>
+        </div>
+      </section>
+
+      <!-- Insights Lab (v1.6) -->
+      <section id="prog-insights-card" class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Insights Lab</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Syllabus DAG, fluency, card trajectories &amp; exam trajectory</p>
+          </div>
+          <div class="grid grid-cols-4 sm:flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-xl p-1 w-full sm:w-auto" role="tablist" aria-label="Insights Lab sub-tabs">
+            <button id="ins-tab-syllabus" type="button" role="tab" aria-selected="true" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold transition text-center">Syllabus</button>
+            <button id="ins-tab-fluency" type="button" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition text-center">Fluency</button>
+            <button id="ins-tab-cards" type="button" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition text-center">Cards</button>
+            <button id="ins-tab-forecast" type="button" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition text-center">Forecast</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Syllabus & DAG Strategy -->
+        <div id="ins-panel-syllabus" class="space-y-4">
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Highest-Leverage Bottleneck Cards ("Top Unlock Keys")</h3>
+                <p class="text-[11px] text-slate-400">Unlocked cards below 50 blocking downstream prerequisite chains</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Bottleneck scope">
+                <button id="ins-bn-active" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition">Active Course</button>
+                <button id="ins-bn-all" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">All 5 Courses</button>
+              </div>
+            </div>
+            <div id="ins-bottlenecks" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Lecture Section Coverage Matrix</h3>
+                <p class="text-[11px] text-slate-400">Tap any lecture section tile to launch a Filtered Study session</p>
+              </div>
+              <div id="ins-matrix-course-pills" class="flex flex-wrap items-center gap-1" role="group" aria-label="Section matrix course"></div>
+            </div>
+            <div id="ins-section-matrix" class="grid grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Fluency, Proofs & Input Mode -->
+        <div id="ins-panel-fluency" class="hidden space-y-4">
+          <div id="ins-proof-split" class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3"></div>
+          <div id="ins-voice-typed" class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3"></div>
+        </div>
+
+        <!-- Tab 3: Card Trajectories & Volatility -->
+        <div id="ins-panel-cards" class="hidden space-y-4">
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Card Trajectories</h3>
+                <p class="text-[11px] text-slate-400">Cross-course cards with ≥ 3 graded attempts</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Trajectory mode">
+                <button id="ins-cl-climbers" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition">Biggest Climbers</button>
+                <button id="ins-cl-leeches" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">Stubborn Leeches</button>
+              </div>
+            </div>
+            <div id="ins-climbers-leeches" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Score Consistency &amp; Volatility ("Floor vs. Ceiling")</h3>
+                <p class="text-[11px] text-slate-400">10th percentile floor, median &amp; 90th percentile ceiling</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Volatility range">
+                <button id="ins-vol-30" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition">Last 30 Reviews</button>
+                <button id="ins-vol-all" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">All-Time</button>
+              </div>
+            </div>
+            <div id="ins-volatility" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Exam Forecast & Weekly Wrapped -->
+        <div id="ins-panel-forecast" class="hidden space-y-4">
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Exam-Readiness Trajectory</h3>
+                <p class="text-[11px] text-slate-400">Exponential gap-closure pace calibrated from active study hours</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div id="ins-target-pills" class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Target score">
+                  <button type="button" data-target-score="75" class="px-2 py-0.5 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">75</button>
+                  <button type="button" data-target-score="80" class="px-2 py-0.5 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition">80</button>
+                  <button type="button" data-target-score="85" class="px-2 py-0.5 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">85</button>
+                  <button type="button" data-target-score="90" class="px-2 py-0.5 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">90</button>
+                </div>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
+                  <span>Exam:</span>
+                  <input id="ins-exam-date" type="date" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-[11px] focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                </label>
+              </div>
+            </div>
+            <div id="ins-forecast-box" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Weekly "BathMike Wrapped" Recap</h3>
+                <p id="ins-wrap-range" class="text-[11px] text-slate-400">Mon–Sun highlights</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Wrapped week">
+                <button id="ins-wrap-this" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition">This Week</button>
+                <button id="ins-wrap-last" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">Last Week</button>
+              </div>
+            </div>
+            <div id="ins-wrapped-box" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          </div>
         </div>
       </section>
 
@@ -816,6 +1067,38 @@
         </button>
         <button id="btn-offline-proceed" type="button" class="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-200 text-sm font-semibold transition">
           Use Offline Grader Anyway
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Theorem / Definition Peek Modal -->
+  <div id="peek-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="peek-modal-title">
+    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col bg-slate-900 border border-sky-500/40 rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <h2 id="peek-modal-title" class="text-sm sm:text-base font-bold text-white">Theorem &amp; Definition Peek</h2>
+          <p class="text-[11px] text-slate-400">Non-destructive lookup across all 5 courses — your draft stays intact</p>
+        </div>
+        <button id="btn-peek-close" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+          Close
+        </button>
+      </div>
+      <div class="px-4 sm:px-5 pt-3 pb-2 border-b border-slate-800/80 space-y-2">
+        <input
+          id="peek-search-input"
+          type="search"
+          placeholder="Search any theorem, definition, #ID, or course (e.g. Fatou, Ergodic, PaM #12)..."
+          aria-label="Search cards to peek"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+        />
+        <div id="peek-search-results" class="hidden max-h-40 overflow-y-auto space-y-1 pr-1"></div>
+      </div>
+      <div id="peek-modal-body" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-3 text-sm text-slate-200"></div>
+      <div class="px-4 sm:px-5 py-3 border-t border-slate-800 flex items-center justify-between gap-2 bg-slate-950/60">
+        <span class="text-[11px] text-slate-400">Press Esc or click outside to return to your card</span>
+        <button id="btn-peek-jump" type="button" class="hidden px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+          Open This Card
         </button>
       </div>
     </div>
@@ -7009,7 +7292,10 @@
         syncToken: "",
         syncGistId: "",
         syncAuto: true,
-        prereqGating: true
+        prereqGating: true,
+        ttsAutoRead: false,
+        examDate: "",
+        targetScore: 80
       };
     }
 
@@ -7030,7 +7316,13 @@
         const syncGistId = parsed && typeof parsed.syncGistId === "string" ? parsed.syncGistId.trim() : "";
         const syncAuto = parsed && typeof parsed.syncAuto === "boolean" ? parsed.syncAuto : true;
         const prereqGating = parsed ? parsed.prereqGating !== false : true;
-        return { courseId, model, apiKey, syncToken, syncGistId, syncAuto, prereqGating };
+        const ttsAutoRead = parsed && typeof parsed.ttsAutoRead === "boolean" ? parsed.ttsAutoRead : false;
+        const examDate = parsed && typeof parsed.examDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.examDate.trim())
+          ? parsed.examDate.trim()
+          : "";
+        const rawTarget = Number(parsed?.targetScore);
+        const targetScore = [75, 80, 85, 90].includes(rawTarget) ? rawTarget : 80;
+        return { courseId, model, apiKey, syncToken, syncGistId, syncAuto, prereqGating, ttsAutoRead, examDate, targetScore };
       } catch {
         return fallback;
       }
@@ -7290,7 +7582,19 @@
             Number.isFinite(score) && score >= 0 && score <= 100 &&
             Number.isFinite(durationMs) && durationMs >= 0 && durationMs <= MAX_CARD_DURATION_MS
           ) {
-            clean.reviewLog.push({ ts, courseId, cardId, score, durationMs });
+            const entry = { ts, courseId, cardId, score, durationMs };
+            if (item.hintsUsed !== undefined && item.hintsUsed !== null) {
+              const h = Number(item.hintsUsed);
+              if (Number.isInteger(h) && h >= 0 && h <= 100) entry.hintsUsed = h;
+            }
+            if (item.rawScore !== undefined && item.rawScore !== null) {
+              const r = Number(item.rawScore);
+              if (Number.isFinite(r) && r >= 0 && r <= 100) entry.rawScore = r;
+            }
+            if (item.inputMode === "voice" || item.inputMode === "typed" || item.inputMode === "mixed") {
+              entry.inputMode = item.inputMode;
+            }
+            clean.reviewLog.push(entry);
           }
         }
       }
@@ -7384,10 +7688,12 @@
       const cleanIncoming = sanitizeAnalytics(incoming);
       const seen = new Map();
       for (const e of cleanBase.reviewLog) {
-        seen.set(`${e.ts}|${e.courseId}|${e.cardId}`, e);
+        const key = `${e.ts}|${e.courseId}|${e.cardId}`;
+        seen.set(key, { ...(seen.get(key) || {}), ...e });
       }
       for (const e of cleanIncoming.reviewLog) {
-        seen.set(`${e.ts}|${e.courseId}|${e.cardId}`, e);
+        const key = `${e.ts}|${e.courseId}|${e.cardId}`;
+        seen.set(key, { ...(seen.get(key) || {}), ...e });
       }
       const reviewLog = Array.from(seen.values()).sort((a, b) => a.ts - b.ts);
       const dailySnapshots = {
@@ -7637,7 +7943,7 @@
       const clean = sanitizePatchNotesDb(db);
       return {
         exportedAt: new Date().toISOString(),
-        appVersion: "1.5.2",
+        appVersion: "1.6",
         counts: {
           questionNotes: clean.questionNotes.length,
           generalNotes: clean.generalNotes.length
@@ -8024,9 +8330,12 @@
       return computeDrawWeight(card, progressStore?.[card.id], nowMs);
     }
 
-    function pickNextWeightedCard(cards, store, excludeId = null, nowMs = Date.now(), courseId = settings.courseId) {
+    function pickNextWeightedCard(cards, store, excludeId = null, nowMs = Date.now(), courseId = settings.courseId, options = {}) {
       if (!Array.isArray(cards) || cards.length === 0) return null;
-      const unlockedCards = cards.filter((c) => !isCardLocked(courseId, c.id, store));
+      const overrideLock = Boolean(options.overrideLock);
+      const unlockedCards = overrideLock
+        ? cards
+        : cards.filter((c) => !isCardLocked(courseId, c.id, store));
       let candidates;
       if (unlockedCards.length > 0) {
         const nonExcluded = excludeId !== null
@@ -8966,6 +9275,12 @@
     let calendarMonthOffset = 0;
     let progressChartState = null;
     let progressSubTab = "stats";
+    let insightsTab = "syllabus";
+    let insightsBnScope = "active";
+    let insightsMatrixCourse = null;
+    let insightsClimbersMode = "climbers";
+    let insightsVolRange = "30";
+    let insightsWrapWeek = "this";
     let cardOpenedAtMs = Date.now();
     let currentCardId = 1;
     let activeGradeSeq = 0;
@@ -8977,6 +9292,24 @@
     let speechLastFinalText = "";
     let speechRestartTimer = null;
     const courseResetEpochs = {};
+    let usedVoiceForCard = false;
+    let usedTypingForCard = false;
+    let studyFilters = { section: "all", type: "all", focus: "all", cramMode: false, overrideLock: false };
+    let studyFilterBodyOpen = false;
+    let relearnQueue = [];
+    let sessionRelearnCounts = {};
+    let currentCardIsRelearn = false;
+    let padStrokes = [];
+    let padActiveStroke = null;
+    let padMode = "pen";
+    let padColor = "#f8fafc";
+    let cardPeekIndex = null;
+    let currentPeekCard = null;
+    let refStepMode = false;
+    let refStepsRevealed = 0;
+    let lastGradeUndoSnapshot = null;
+    let ttsSpeaking = false;
+    let ttsUtterance = null;
 
     function resetGradeButton() {
       const btn = document.getElementById("btn-grade");
@@ -8997,6 +9330,11 @@
         if (list) list.innerHTML = "";
         if (badge) badge.textContent = "0 hints • 1.00× multiplier";
         if (btn) btn.textContent = "Hint (0.9×)";
+        const hPeek = document.getElementById("hint-peek-bar");
+        if (hPeek) {
+          hPeek.classList.add("hidden");
+          hPeek.innerHTML = "";
+        }
         return;
       }
 
@@ -9012,6 +9350,7 @@
       if (btn) {
         btn.textContent = `Another Hint (→ ${nextMult.toFixed(2)}×)`;
       }
+      renderHintPeekBar();
     }
 
     function resetCardHints() {
@@ -9114,6 +9453,9 @@
         const finalClean = sessionFinal.trim();
         const interimClean = sessionInterim.trim();
         const answerBox = document.getElementById("answer-box");
+        if (finalClean || interimClean) {
+          usedVoiceForCard = true;
+        }
         if (answerBox && finalClean !== speechLastFinalText) {
           answerBox.value = joinSpeechText(speechBaseText, finalClean);
           speechLastFinalText = finalClean;
@@ -9170,6 +9512,7 @@
     }
 
     function startDictation() {
+      stopTts();
       const Ctor = getSpeechRecognitionCtor();
       if (!Ctor) {
         showBanner("Speech-to-text is not supported in this browser. Try Chrome on desktop or Android.", "warn");
@@ -9246,6 +9589,7 @@
 
       if (tabName !== "study") {
         stopDictation();
+        stopTts();
       }
       if (tabName === "all58") renderAll58List();
       if (tabName === "progress") renderProgress();
@@ -9281,6 +9625,930 @@
       document.getElementById("stat-tries").textContent = String(tries);
     }
 
+    // --- PHASE 1: 7 Study Superpowers Helpers ---
+    function isStudyFilterActive() {
+      return (
+        studyFilters.section !== "all" ||
+        studyFilters.type !== "all" ||
+        studyFilters.focus !== "all" ||
+        studyFilters.cramMode ||
+        studyFilters.overrideLock
+      );
+    }
+
+    function populateSectionFilter(courseId = settings.courseId) {
+      const sel = document.getElementById("filter-section");
+      if (!sel) return;
+      const cards = getCourse(courseId).cards;
+      const sections = [];
+      const seen = new Set();
+      for (const c of cards) {
+        if (c.section && !seen.has(c.section)) {
+          seen.add(c.section);
+          sections.push(c.section);
+        }
+      }
+      if (studyFilters.section !== "all" && !seen.has(studyFilters.section)) {
+        studyFilters.section = "all";
+      }
+      sel.innerHTML = `<option value="all">All Sections</option>` +
+        sections.map((sec) => `<option value="${escapeHtml(sec)}">${escapeHtml(sec)}</option>`).join("");
+      sel.value = studyFilters.section;
+    }
+
+    function getFilteredStudyCards(courseId, progressStore) {
+      const cards = getCourse(courseId).cards;
+      const todayKey = getLocalDateKey(Date.now());
+      let missedTodaySet = null;
+      if (studyFilters.focus === "missed") {
+        missedTodaySet = new Set();
+        for (const e of (analytics.reviewLog || [])) {
+          if (e.courseId === courseId && e.score < 50 && getLocalDateKey(e.ts) === todayKey) {
+            missedTodaySet.add(e.cardId);
+          }
+        }
+      }
+      return cards.filter((c) => {
+        if (studyFilters.section !== "all" && c.section !== studyFilters.section) return false;
+        if (studyFilters.type === "proof" && !c.requires_proof) return false;
+        if (studyFilters.type === "nonproof" && c.requires_proof) return false;
+        if (studyFilters.focus === "weak") {
+          const r = computeBaseRating(progressStore?.[c.id]?.scores);
+          if (r >= 60) return false;
+        } else if (studyFilters.focus === "missed") {
+          if (!missedTodaySet || !missedTodaySet.has(c.id)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStudyFilterBar() {
+      const toggleBtn = document.getElementById("btn-toggle-filters");
+      const bodyEl = document.getElementById("study-filter-body");
+      const badgeEl = document.getElementById("filter-active-badge");
+      const matchEl = document.getElementById("filter-match-count");
+      const cramBanner = document.getElementById("cram-mode-banner");
+
+      if (bodyEl) bodyEl.classList.toggle("hidden", !studyFilterBodyOpen);
+      if (toggleBtn) toggleBtn.setAttribute("aria-expanded", studyFilterBodyOpen ? "true" : "false");
+
+      const secSel = document.getElementById("filter-section");
+      if (secSel && secSel.value !== studyFilters.section) {
+        populateSectionFilter(settings.courseId);
+      }
+
+      const pillOn = "px-2 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold transition";
+      const pillOff = "px-2 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition";
+      const typeMap = {
+        all: document.getElementById("filter-type-all"),
+        proof: document.getElementById("filter-type-proof"),
+        nonproof: document.getElementById("filter-type-nonproof")
+      };
+      for (const [k, el] of Object.entries(typeMap)) {
+        if (el) el.className = studyFilters.type === k ? pillOn : pillOff;
+      }
+      const focusMap = {
+        all: document.getElementById("filter-focus-all"),
+        weak: document.getElementById("filter-focus-weak"),
+        missed: document.getElementById("filter-focus-missed")
+      };
+      for (const [k, el] of Object.entries(focusMap)) {
+        if (el) el.className = studyFilters.focus === k ? pillOn : pillOff;
+      }
+
+      const cramChk = document.getElementById("filter-cram-mode");
+      if (cramChk) cramChk.checked = Boolean(studyFilters.cramMode);
+      const lockChk = document.getElementById("filter-override-lock");
+      if (lockChk) lockChk.checked = Boolean(studyFilters.overrideLock);
+      if (cramBanner) cramBanner.classList.toggle("hidden", !studyFilters.cramMode);
+
+      const parts = [];
+      if (studyFilters.section !== "all") parts.push(studyFilters.section);
+      if (studyFilters.type === "proof") parts.push("Proofs");
+      else if (studyFilters.type === "nonproof") parts.push("Non-Proofs");
+      if (studyFilters.focus === "weak") parts.push("Weak <60");
+      else if (studyFilters.focus === "missed") parts.push("Missed Today");
+      if (studyFilters.overrideLock) parts.push("+Locked");
+      if (studyFilters.cramMode) parts.push("Cram");
+
+      if (badgeEl) {
+        if (parts.length > 0) {
+          badgeEl.textContent = `Active: ${parts.join(" • ")}`;
+          badgeEl.classList.remove("hidden");
+        } else {
+          badgeEl.textContent = "";
+          badgeEl.classList.add("hidden");
+        }
+      }
+
+      if (matchEl) {
+        const filtered = getFilteredStudyCards(settings.courseId, progress);
+        const totalCards = getCourse(settings.courseId).cards.length;
+        if (studyFilters.overrideLock) {
+          matchEl.textContent = `${filtered.length}/${totalCards} matching`;
+        } else {
+          const unlocked = filtered.filter((c) => !isCardLocked(settings.courseId, c.id, progress)).length;
+          matchEl.textContent = unlocked === filtered.length
+            ? `${filtered.length}/${totalCards} cards`
+            : `${unlocked} unlocked (${filtered.length} matching)`;
+        }
+      }
+    }
+
+    function resetStudyFilters(options = {}) {
+      studyFilters = {
+        section: "all",
+        type: "all",
+        focus: "all",
+        cramMode: false,
+        overrideLock: false
+      };
+      if (options.collapse) studyFilterBodyOpen = false;
+      populateSectionFilter(settings.courseId);
+      renderStudyFilterBar();
+    }
+
+    function pickNextStudyCard(courseId, progressStore, excludeId = null, nowMs = Date.now()) {
+      const cards = getCourse(courseId).cards;
+      const filtered = getFilteredStudyCards(courseId, progressStore);
+      const filteredIds = new Set(filtered.map((c) => c.id));
+
+      // Feature 2: Same-session retry queue takes priority when due and matching current filter
+      const retryPool = filtered.length > 0 ? filteredIds : new Set(cards.map((c) => c.id));
+      const dueIdx = relearnQueue.findIndex(
+        (item) => item.courseId === courseId && item.dueAfter <= 0 && retryPool.has(item.cardId)
+      );
+      if (dueIdx !== -1) {
+        const [item] = relearnQueue.splice(dueIdx, 1);
+        const retryCard = cards.find((c) => c.id === item.cardId);
+        if (retryCard) {
+          return { card: retryCard, isRelearnSurface: true };
+        }
+      }
+
+      if (filtered.length === 0) {
+        if (isStudyFilterActive()) {
+          showBanner("No cards match current filters — showing all unlocked cards.", "warn");
+        }
+        const fallbackPick = pickNextWeightedCard(cards, progressStore, excludeId, nowMs, courseId, {
+          overrideLock: studyFilters.overrideLock
+        });
+        return { card: fallbackPick?.card || cards[0], isRelearnSurface: false };
+      }
+
+      const picked = pickNextWeightedCard(filtered, progressStore, excludeId, nowMs, courseId, {
+        overrideLock: studyFilters.overrideLock
+      });
+      return { card: picked?.card || filtered[0], isRelearnSurface: false };
+    }
+
+    function openCardInCourse(courseId, cardId, options = {}) {
+      const targetCourseId = COURSES[courseId] ? courseId : settings.courseId;
+      if (targetCourseId !== settings.courseId) {
+        stopDictation();
+        stopTts();
+        usedVoiceForCard = false;
+        usedTypingForCard = false;
+        settings = { ...settings, courseId: targetCourseId };
+        saveSettings(settings);
+        progress = loadProgress(targetCourseId);
+        studyFilters.section = "all";
+        populateSectionFilter(targetCourseId);
+        const searchEl = document.getElementById("all58-search");
+        if (searchEl) searchEl.value = "";
+      }
+      openCard(cardId, options);
+    }
+
+    function launchFilteredSection(courseId, sectionName) {
+      const targetCourseId = COURSES[courseId] ? courseId : settings.courseId;
+      if (targetCourseId !== settings.courseId) {
+        stopDictation();
+        stopTts();
+        usedVoiceForCard = false;
+        usedTypingForCard = false;
+        settings = { ...settings, courseId: targetCourseId };
+        saveSettings(settings);
+        progress = loadProgress(targetCourseId);
+        const searchEl = document.getElementById("all58-search");
+        if (searchEl) searchEl.value = "";
+      }
+      studyFilters.section = sectionName || "all";
+      studyFilterBodyOpen = true;
+      populateSectionFilter(targetCourseId);
+      renderStudyFilterBar();
+      const picked = pickNextStudyCard(targetCourseId, progress, null);
+      openCard(picked.card.id, { isRelearnSurface: picked.isRelearnSurface });
+    }
+
+    // Feature 3: In-App Maths Scratchpad
+    function updateScratchpadUi() {
+      const penBtn = document.getElementById("btn-pad-pen");
+      const eraserBtn = document.getElementById("btn-pad-eraser");
+      const colWhite = document.getElementById("btn-pad-col-white");
+      const colSky = document.getElementById("btn-pad-col-sky");
+      const colAmber = document.getElementById("btn-pad-col-amber");
+      const activeTool = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold transition";
+      const idleTool = "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition";
+      if (penBtn) penBtn.className = padMode === "pen" ? activeTool : idleTool;
+      if (eraserBtn) eraserBtn.className = padMode === "eraser" ? activeTool : idleTool;
+
+      const cols = [
+        { el: colWhite, val: "#f8fafc", base: "bg-slate-100" },
+        { el: colSky, val: "#38bdf8", base: "bg-sky-400" },
+        { el: colAmber, val: "#fbbf24", base: "bg-amber-400" }
+      ];
+      for (const c of cols) {
+        if (!c.el) continue;
+        const isSel = padMode === "pen" && padColor === c.val;
+        c.el.className = isSel
+          ? `w-6 h-6 rounded-full ${c.base} ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-900 transition`
+          : `w-6 h-6 rounded-full ${c.base} border border-slate-700 opacity-75 hover:opacity-100 transition`;
+      }
+    }
+
+    function redrawScratchpad() {
+      const canvas = document.getElementById("scratchpad-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(dpr, dpr);
+
+      const drawStroke = (st) => {
+        if (!st || !Array.isArray(st.points) || st.points.length === 0) return;
+        ctx.save();
+        if (st.mode === "eraser") {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.strokeStyle = "rgba(0,0,0,1)";
+          ctx.lineWidth = st.width || 18;
+        } else {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = st.color || "#f8fafc";
+          ctx.lineWidth = st.width || 2.4;
+        }
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        const pts = st.points;
+        if (pts.length === 1) {
+          ctx.arc(pts[0].x, pts[0].y, (ctx.lineWidth || 2.4) / 2, 0, Math.PI * 2);
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.fill();
+        } else {
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo(pts[i].x, pts[i].y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      for (const s of padStrokes) drawStroke(s);
+      if (padActiveStroke) drawStroke(padActiveStroke);
+      ctx.restore();
+      void rect;
+    }
+
+    function resizeScratchpadCanvas() {
+      const canvas = document.getElementById("scratchpad-canvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      redrawScratchpad();
+    }
+
+    function clearScratchpad() {
+      padStrokes = [];
+      padActiveStroke = null;
+      redrawScratchpad();
+    }
+
+    function undoScratchpadStroke() {
+      if (padStrokes.length === 0) return;
+      padStrokes.pop();
+      redrawScratchpad();
+    }
+
+    function toggleScratchpad(forceOpen = null) {
+      const panel = document.getElementById("scratchpad-panel");
+      const btn = document.getElementById("btn-scratchpad");
+      if (!panel) return;
+      const currentlyHidden = panel.classList.contains("hidden");
+      const nextOpen = forceOpen === null ? currentlyHidden : Boolean(forceOpen);
+      panel.classList.toggle("hidden", !nextOpen);
+      if (btn) {
+        btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        btn.className = nextOpen
+          ? "inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-sky-600/25 hover:bg-sky-600/35 border border-sky-400/50 text-xs font-semibold text-sky-200 transition"
+          : "inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition";
+      }
+      if (nextOpen) {
+        updateScratchpadUi();
+        requestAnimationFrame(() => resizeScratchpadCanvas());
+      }
+    }
+
+    // Feature 4: Inline Theorem / Definition Peek
+    const PEEK_GENERIC_STOPWORDS = new Set([
+      "theorem", "definition", "definitions", "proof", "lemma", "corollary", "proposition",
+      "statement", "example", "examples", "properties", "property", "formula", "equation",
+      "condition", "conditions", "criterion", "criteria", "existence", "uniqueness",
+      "introduction", "general", "basic", "simple", "standard", "special", "remark"
+    ]);
+
+    function cleanPeekFrontTitle(front) {
+      let s = String(front || "").trim();
+      s = s.replace(/\([^)]*\b(proof|defn|definition|statement|sketch)\b[^)]*\)/gi, " ");
+      s = s.replace(/\b(with\s+sketch\s+proof|with\s+proof|no\s+proof|defn|definition|statement|proof)\b\s*$/gi, " ");
+      s = s.replace(/\s+/g, " ").trim();
+      return s;
+    }
+
+    function extractPeekPhrases(front) {
+      const cleaned = cleanPeekFrontTitle(front);
+      const rawCandidates = new Set();
+      if (cleaned) rawCandidates.add(cleaned);
+      for (const seg of cleaned.split(/[:;/]/)) {
+        const trimmed = seg.trim();
+        if (trimmed) rawCandidates.add(trimmed);
+      }
+      const out = [];
+      for (const cand of rawCandidates) {
+        const norm = cand.toLowerCase().replace(/\s+/g, " ").trim();
+        if (norm.length < 5) continue;
+        if (PEEK_GENERIC_STOPWORDS.has(norm)) continue;
+        out.push(norm);
+      }
+      return out;
+    }
+
+    function buildCardPeekIndex() {
+      const entries = [];
+      const phraseMap = new Map();
+      const byCourseCard = new Map();
+      for (const cid of COURSE_ORDER) {
+        const course = getCourse(cid);
+        for (const card of course.cards) {
+          const phrases = extractPeekPhrases(card.front);
+          const item = {
+            courseId: cid,
+            courseBadge: course.badge,
+            cardId: card.id,
+            front: card.front,
+            section: card.section,
+            requires_proof: Boolean(card.requires_proof),
+            detailed_answer: card.detailed_answer,
+            points_list: Array.isArray(card.points_list) ? card.points_list : [],
+            technical_points: Array.isArray(card.technical_points) ? card.technical_points : [],
+            marking_notes: card.marking_notes || "",
+            phrases
+          };
+          entries.push(item);
+          byCourseCard.set(`${cid}:${card.id}`, item);
+          for (const p of phrases) {
+            if (!phraseMap.has(p)) phraseMap.set(p, []);
+            phraseMap.get(p).push(item);
+          }
+        }
+      }
+      const sortedPhrases = Array.from(phraseMap.entries())
+        .sort((a, b) => b[0].length - a[0].length);
+      cardPeekIndex = { entries, phraseMap, sortedPhrases, byCourseCard };
+      return cardPeekIndex;
+    }
+
+    function getPeekIndex() {
+      return cardPeekIndex || buildCardPeekIndex();
+    }
+
+    function findPeekMatchesInText(text, excludeCourseId, excludeCardId, maxCount = 6, sameCourseFirst = true) {
+      const idx = getPeekIndex();
+      const haystack = String(text || "").toLowerCase();
+      if (!haystack.trim()) return [];
+      const matched = [];
+      const seenKeys = new Set();
+      seenKeys.add(`${excludeCourseId}:${excludeCardId}`);
+
+      const sameCourseHits = [];
+      const crossCourseHits = [];
+      for (const [phrase, items] of idx.sortedPhrases) {
+        if (!haystack.includes(phrase)) continue;
+        // Skip overly ambiguous phrases shared by > 3 cards unless exact same course
+        if (items.length > 3) continue;
+        for (const item of items) {
+          const key = `${item.courseId}:${item.cardId}`;
+          if (seenKeys.has(key)) continue;
+          if (item.courseId === excludeCourseId) sameCourseHits.push(item);
+          else crossCourseHits.push(item);
+        }
+      }
+
+      const ordered = sameCourseFirst
+        ? [...sameCourseHits, ...crossCourseHits]
+        : [...sameCourseHits, ...crossCourseHits];
+      for (const item of ordered) {
+        const key = `${item.courseId}:${item.cardId}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        matched.push(item);
+        if (matched.length >= maxCount) break;
+      }
+      return matched;
+    }
+
+    function findRelatedPeekCards(card, extraText = "", courseId = settings.courseId) {
+      if (!card) return [];
+      const idx = getPeekIndex();
+      const results = [];
+      const seenKeys = new Set();
+      seenKeys.add(`${courseId}:${card.id}`);
+
+      // 1. Direct prerequisites first
+      const prereqIds = getCardPrerequisiteIds(courseId, card.id);
+      for (const pid of prereqIds) {
+        const key = `${courseId}:${pid}`;
+        if (seenKeys.has(key)) continue;
+        const entry = idx.byCourseCard.get(key);
+        if (entry) {
+          seenKeys.add(key);
+          results.push(entry);
+          if (results.length >= 6) return results;
+        }
+      }
+
+      // 2. Mentioned phrases in detailed_answer, points_list, or extraText
+      const combinedText = [
+        card.detailed_answer || "",
+        Array.isArray(card.points_list) ? card.points_list.join(" ") : "",
+        extraText || ""
+      ].join(" ");
+      const textHits = findPeekMatchesInText(combinedText, courseId, card.id, 6);
+      for (const item of textHits) {
+        const key = `${item.courseId}:${item.cardId}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        results.push(item);
+        if (results.length >= 6) break;
+      }
+      return results;
+    }
+
+    function makePeekChipHtml(item, variant = "ref") {
+      const label = cleanPeekFrontTitle(item.front) || item.front;
+      const prefix = item.courseId === settings.courseId ? `#${item.cardId}` : `${item.courseBadge} #${item.cardId}`;
+      const cls = variant === "hint"
+        ? "px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-medium text-amber-100 transition"
+        : "px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition";
+      return `<button type="button" data-peek-course="${escapeHtml(item.courseId)}" data-peek-card="${item.cardId}" class="${cls}" title="${escapeHtml(prefix + ': ' + item.front)}">📖 ${escapeHtml(label)}</button>`;
+    }
+
+    function renderHintPeekBar() {
+      const bar = document.getElementById("hint-peek-bar");
+      if (!bar) return;
+      if (currentCardHints.length === 0) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      const cards = getCourse(settings.courseId).cards;
+      const card = cards.find((c) => c.id === currentCardId) || cards[0];
+      const hintHits = findPeekMatchesInText(currentCardHints.join(" "), settings.courseId, card?.id ?? currentCardId, 5);
+      if (hintHits.length === 0) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      bar.innerHTML = `<span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90 mr-0.5">Peek:</span>` +
+        hintHits.map((item) => makePeekChipHtml(item, "hint")).join("");
+      bar.classList.remove("hidden");
+    }
+
+    function renderRefPeekBar(card) {
+      const chipsEl = document.getElementById("ref-peek-chips");
+      const labelEl = document.getElementById("ref-peek-label");
+      if (!chipsEl) return;
+      const related = findRelatedPeekCards(card, "", settings.courseId);
+      if (labelEl) {
+        labelEl.textContent = related.length > 0 ? "Peek related:" : "Lookup:";
+      }
+      chipsEl.innerHTML = related.map((item) => makePeekChipHtml(item, "ref")).join("");
+    }
+
+    function renderPeekModalBody(item) {
+      const bodyEl = document.getElementById("peek-modal-body");
+      const jumpBtn = document.getElementById("btn-peek-jump");
+      currentPeekCard = item || null;
+      if (!bodyEl) return;
+      if (!item) {
+        bodyEl.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">Search above to peek any theorem, definition, or proof card across all 5 courses.</div>`;
+        if (jumpBtn) jumpBtn.classList.add("hidden");
+        return;
+      }
+      const ptsHtml = item.points_list.map((pt, idx) => {
+        const tag = item.requires_proof
+          ? (idx === 0 ? "Statement (30): " : `Proof step ${idx}: `)
+          : "";
+        return `<li>${escapeHtml(tag + pt)}</li>`;
+      }).join("");
+      bodyEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold">${escapeHtml(item.courseBadge)} #${item.cardId}</span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">${escapeHtml(item.section)}</span>
+            ${item.requires_proof ? `<span class="px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/30 text-violet-200 text-[11px] font-semibold">Proof</span>` : ""}
+          </div>
+          <h3 class="text-base sm:text-lg font-bold text-white leading-snug">${escapeHtml(item.front)}</h3>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Detailed Reference Answer</div>
+            <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(item.detailed_answer)}</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Key Ideas &amp; Proof Stages</div>
+            <ul class="list-disc list-inside space-y-1.5 text-sm text-slate-200">${ptsHtml}</ul>
+          </div>
+        </div>
+      `;
+      if (jumpBtn) jumpBtn.classList.remove("hidden");
+      renderMathInEl(bodyEl);
+    }
+
+    function renderPeekSearchResults(query) {
+      const resEl = document.getElementById("peek-search-results");
+      if (!resEl) return;
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) {
+        resEl.classList.add("hidden");
+        resEl.innerHTML = "";
+        return;
+      }
+      const idx = getPeekIndex();
+      const terms = q.split(/\s+/).filter(Boolean);
+      const hits = [];
+      for (const item of idx.entries) {
+        const hay = `${item.courseBadge} ${item.courseId} #${item.cardId} ${item.front} ${item.section}`.toLowerCase();
+        if (terms.every((t) => hay.includes(t))) {
+          hits.push(item);
+          if (hits.length >= 25) break;
+        }
+      }
+      resEl.classList.remove("hidden");
+      if (hits.length === 0) {
+        resEl.innerHTML = `<div class="text-xs text-slate-500 italic py-1.5 px-2">No matching cards found.</div>`;
+        return;
+      }
+      resEl.innerHTML = hits.map((item) => `
+        <button type="button" data-peek-course="${escapeHtml(item.courseId)}" data-peek-card="${item.cardId}" class="w-full text-left px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 flex items-center justify-between gap-2 text-xs transition">
+          <span class="font-semibold text-slate-100 truncate">${escapeHtml(item.front)}</span>
+          <span class="text-[11px] text-sky-300 font-bold shrink-0">${escapeHtml(item.courseBadge)} #${item.cardId}</span>
+        </button>
+      `).join("");
+    }
+
+    function openPeekModal(courseId = null, cardId = null) {
+      const modal = document.getElementById("peek-modal");
+      const input = document.getElementById("peek-search-input");
+      const resEl = document.getElementById("peek-search-results");
+      if (!modal) return;
+      const idx = getPeekIndex();
+      if (input) input.value = "";
+      if (resEl) {
+        resEl.classList.add("hidden");
+        resEl.innerHTML = "";
+      }
+      const item = (courseId && cardId)
+        ? idx.byCourseCard.get(`${courseId}:${cardId}`)
+        : null;
+      renderPeekModalBody(item || null);
+      modal.classList.remove("hidden");
+      if (!item && input) {
+        requestAnimationFrame(() => input.focus());
+      }
+    }
+
+    function closePeekModal() {
+      const modal = document.getElementById("peek-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    // Feature 5: Step-by-Step Proof Reveal
+    function renderRefPointsAndSteps(card) {
+      const controlsEl = document.getElementById("ref-step-controls");
+      const modeBtn = document.getElementById("btn-step-mode");
+      const nextBtn = document.getElementById("btn-reveal-next-step");
+      const counterEl = document.getElementById("ref-step-counter");
+      const allBtn = document.getElementById("btn-reveal-all-steps");
+      const refAnsEl = document.getElementById("ref-answer");
+      const refOccEl = document.getElementById("ref-answer-occluded");
+      const pointsUl = document.getElementById("ref-points");
+      if (!card || !pointsUl) return;
+
+      const totalSteps = card.points_list.length;
+      const isProof = Boolean(card.requires_proof);
+
+      if (controlsEl) controlsEl.classList.toggle("hidden", !isProof);
+      if (modeBtn) {
+        modeBtn.textContent = refStepMode ? "Step-by-Step: On" : "Step-by-Step: Off";
+        modeBtn.className = refStepMode
+          ? "px-2.5 py-1 rounded-lg bg-sky-600/25 hover:bg-sky-600/35 border border-sky-400/50 text-[11px] font-semibold text-sky-200 transition"
+          : "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition";
+      }
+
+      const steppingActive = isProof && refStepMode;
+      const shownCount = steppingActive ? Math.max(0, Math.min(totalSteps, refStepsRevealed)) : totalSteps;
+      const allShown = !steppingActive || shownCount >= totalSteps;
+
+      if (nextBtn) {
+        nextBtn.classList.toggle("hidden", !steppingActive);
+        nextBtn.disabled = allShown;
+        nextBtn.classList.toggle("opacity-50", allShown);
+      }
+      if (counterEl) {
+        counterEl.classList.toggle("hidden", !steppingActive);
+        counterEl.textContent = `${shownCount} / ${totalSteps} steps`;
+      }
+      if (allBtn) {
+        allBtn.classList.toggle("hidden", !steppingActive || allShown);
+      }
+      if (refAnsEl) refAnsEl.classList.toggle("hidden", !allShown);
+      if (refOccEl) refOccEl.classList.toggle("hidden", allShown);
+
+      pointsUl.innerHTML = "";
+      card.points_list.forEach((pt, idx) => {
+        const li = document.createElement("li");
+        if (!steppingActive || idx < shownCount) {
+          const tag = isProof
+            ? (idx === 0 ? "Statement (30): " : `Proof step ${idx}: `)
+            : "";
+          li.textContent = tag + pt;
+        } else {
+          li.className = "list-none";
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "w-full text-left px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-400 italic transition";
+          pill.textContent = `Step ${idx + 1} hidden — tap or press N to reveal`;
+          pill.addEventListener("click", revealNextRefStep);
+          li.appendChild(pill);
+        }
+        pointsUl.appendChild(li);
+      });
+    }
+
+    function revealNextRefStep() {
+      const cards = getCourse(settings.courseId).cards;
+      const card = cards.find((c) => c.id === currentCardId) || cards[0];
+      if (!card || !card.requires_proof || !refStepMode) return;
+      if (refStepsRevealed < card.points_list.length) {
+        refStepsRevealed += 1;
+        renderRefPointsAndSteps(card);
+        renderMathInEl(document.getElementById("ref-panel"));
+      }
+    }
+
+    function revealAllRefSteps() {
+      const cards = getCourse(settings.courseId).cards;
+      const card = cards.find((c) => c.id === currentCardId) || cards[0];
+      if (!card || !card.requires_proof) return;
+      refStepsRevealed = card.points_list.length;
+      renderRefPointsAndSteps(card);
+      renderMathInEl(document.getElementById("ref-panel"));
+    }
+
+    // Feature 6: Undo Last Grade
+    function undoLastGrade() {
+      if (!lastGradeUndoSnapshot) return;
+      const snap = lastGradeUndoSnapshot;
+      const targetStore = snap.courseId === settings.courseId
+        ? progress
+        : loadProgress(snap.courseId);
+
+      if (snap.prevCardProg === null) {
+        delete targetStore[snap.cardId];
+      } else {
+        targetStore[snap.cardId] = sanitizeCardProgress(snap.prevCardProg);
+      }
+      saveProgress(snap.courseId, targetStore);
+
+      analytics = sanitizeAnalytics(snap.prevAnalytics);
+      saveAnalytics(analytics);
+
+      relearnQueue = Array.isArray(snap.prevRelearnQueue)
+        ? snap.prevRelearnQueue.filter((item) => !(item.courseId === snap.courseId && item.cardId === snap.cardId))
+        : relearnQueue.filter((item) => !(item.courseId === snap.courseId && item.cardId === snap.cardId));
+      if (snap.prevSessionRelearnCounts) {
+        sessionRelearnCounts = { ...snap.prevSessionRelearnCounts };
+      }
+
+      lastGradeUndoSnapshot = null;
+
+      if (settings.courseId === snap.courseId) {
+        progress = targetStore;
+        const gradePanel = document.getElementById("grade-panel");
+        if (gradePanel) gradePanel.classList.add("hidden");
+        if (currentCardId === snap.cardId && typeof snap.answerText === "string") {
+          const box = document.getElementById("answer-box");
+          if (box) box.value = snap.answerText;
+        }
+        renderStudy();
+        if (!document.getElementById("view-all58").classList.contains("hidden")) {
+          renderAll58List();
+        }
+        if (!document.getElementById("view-progress").classList.contains("hidden")) {
+          renderProgress();
+        }
+      }
+
+      scheduleAutoSync();
+      showBanner(`Undid last grade (${snap.grade.toFixed(1)}/100) for #${snap.cardId}.`, "info");
+    }
+
+    // Feature 7: Read Aloud (TTS) Walk Mode
+    function mathToSpokenEnglish(text) {
+      let s = String(text ?? "");
+      if (!s) return "";
+      s = s.replace(/\$\$/g, " ").replace(/(?<!\\)\$/g, " ").replace(/\\\$/g, " dollars ");
+      s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr)(?![a-zA-Z])/g, " ");
+      s = s.replace(/\\(?:,|;|!|:|quad|qquad)(?![a-zA-Z])/g, " ");
+
+      s = replaceBalancedMacro(s, "dfrac", 2, (a, b) => ` ${a} over ${b} `);
+      s = replaceBalancedMacro(s, "tfrac", 2, (a, b) => ` ${a} over ${b} `);
+      s = replaceBalancedMacro(s, "frac", 2, (a, b) => ` ${a} over ${b} `);
+      s = replaceBalancedMacro(s, "sqrt", 1, (a) => ` square root of ${a} `);
+
+      const bbMap = { R: "R", N: "N", C: "C", Z: "Z", Q: "Q", E: "expectation", P: "probability" };
+      s = replaceBalancedMacro(s, "mathbb", 1, (a) => ` ${bbMap[a.trim()] || a} `);
+      for (const m of ["mathcal", "operatorname", "text", "textrm", "textbf", "textit", "mathbf", "mathrm", "mathit", "mathsf", "boldsymbol"]) {
+        s = replaceBalancedMacro(s, m, 1, (a) => ` ${a} `);
+      }
+
+      const latexReplacements = [
+        [/\\forall\b/g, " for all "],
+        [/\\exists\b/g, " there exists "],
+        [/\\nexists\b/g, " there does not exist "],
+        [/\\notin\b/g, " not in "],
+        [/\\in\b/g, " in "],
+        [/\\subseteq\b/g, " subset of or equal to "],
+        [/\\subset\b/g, " subset of "],
+        [/\\supseteq\b/g, " superset of or equal to "],
+        [/\\supset\b/g, " superset of "],
+        [/\\emptyset\b/g, " empty set "],
+        [/\\cup\b/g, " union "],
+        [/\\cap\b/g, " intersect "],
+        [/\\int\b/g, " integral "],
+        [/\\sum\b/g, " sum "],
+        [/\\prod\b/g, " product "],
+        [/\\lim\b/g, " limit "],
+        [/\\implies\b|\\Rightarrow\b/g, " implies "],
+        [/\\iff\b|\\Leftrightarrow\b/g, " if and only if "],
+        [/\\to\b|\\rightarrow\b|\\longrightarrow\b/g, " goes to "],
+        [/\\mapsto\b/g, " maps to "],
+        [/\\leq?\b/g, " less than or equal to "],
+        [/\\geq?\b/g, " greater than or equal to "],
+        [/\\neq?\b/g, " not equal to "],
+        [/\\approx\b/g, " approximately equals "],
+        [/\\equiv\b/g, " equivalent to "],
+        [/\\sim\b/g, " asymptotic to "],
+        [/\\infty\b/g, " infinity "],
+        [/\\partial\b/g, " partial "],
+        [/\\nabla\b/g, " grad "],
+        [/\\cdot\b/g, " dot "],
+        [/\\times\b/g, " cross "],
+        [/\\pm\b/g, " plus or minus "],
+        [/\\(?:varepsilon|epsilon)\b/g, " epsilon "],
+        [/\\delta\b/g, " delta "],
+        [/\\mu\b/g, " mu "],
+        [/\\nu\b/g, " nu "],
+        [/\\sigma\b/g, " sigma "],
+        [/\\(?:varphi|phi)\b/g, " phi "],
+        [/\\theta\b/g, " theta "],
+        [/\\lambda\b/g, " lambda "],
+        [/\\omega\b/g, " omega "],
+        [/\\pi\b/g, " pi "],
+        [/\\alpha\b/g, " alpha "],
+        [/\\beta\b/g, " beta "],
+        [/\\gamma\b/g, " gamma "],
+        [/\\tau\b/g, " tau "],
+        [/\\rho\b/g, " rho "],
+        [/\\psi\b/g, " psi "],
+        [/\\chi\b/g, " chi "],
+        [/\\eta\b/g, " eta "],
+        [/\\zeta\b/g, " zeta "],
+        [/\\kappa\b/g, " kappa "]
+      ];
+      for (const [re, rep] of latexReplacements) {
+        s = s.replace(re, rep);
+      }
+
+      const unicodeMap = [
+        ["∀", " for all "], ["∃", " there exists "], ["∈", " in "], ["∉", " not in "],
+        ["⊆", " subset of "], ["⊂", " subset of "], ["∪", " union "], ["∩", " intersect "],
+        ["∅", " empty set "], ["ℝ", " R "], ["ℕ", " N "], ["ℂ", " C "], ["ℤ", " Z "], ["ℚ", " Q "],
+        ["∫", " integral "], ["∑", " sum "], ["∏", " product "], ["→", " goes to "], ["↦", " maps to "],
+        ["⇒", " implies "], ["⇔", " if and only if "], ["≤", " less than or equal to "],
+        ["≥", " greater than or equal to "], ["≠", " not equal to "], ["≈", " approximately equals "],
+        ["≡", " equivalent to "], ["∞", " infinity "], ["∂", " partial "], ["∇", " grad "],
+        ["±", " plus or minus "], ["×", " cross "], ["·", " dot "],
+        ["ε", " epsilon "], ["ϵ", " epsilon "], ["δ", " delta "], ["μ", " mu "], ["ν", " nu "],
+        ["σ", " sigma "], ["φ", " phi "], ["ϕ", " phi "], ["θ", " theta "], ["λ", " lambda "],
+        ["ω", " omega "], ["π", " pi "], ["α", " alpha "], ["β", " beta "], ["γ", " gamma "]
+      ];
+      for (const [ch, rep] of unicodeMap) {
+        s = s.replaceAll(ch, rep);
+      }
+
+      // Clean subscripts/superscripts & shorthand
+      s = s.replace(/\^2(?![0-9])/g, " squared ");
+      s = s.replace(/\^3(?![0-9])/g, " cubed ");
+      s = s.replace(/\^\{([^}]+)\}/g, " to the $1 ");
+      s = s.replace(/\^([A-Za-z0-9]+)/g, " to the $1 ");
+      s = s.replace(/_\{([^}]+)\}/g, " sub $1 ");
+      s = s.replace(/_([A-Za-z0-9]+)/g, " sub $1 ");
+
+      s = s.replace(/\bdefn\b/gi, "definition");
+      s = s.replace(/\bw\.r\.t\.\b/gi, "with respect to");
+      s = s.replace(/\ba\.e\.\b/gi, "almost everywhere");
+      s = s.replace(/\ba\.s\.\b/gi, "almost surely");
+      s = s.replace(/\biff\b/gi, "if and only if");
+      s = s.replace(/\br\.v\.\b/gi, "random variable");
+      s = s.replace(/\\+/g, " ").replace(/[{}]/g, " ").replace(/\s+/g, " ").trim();
+      return s;
+    }
+
+    function updateTtsUi(active) {
+      const btn = document.getElementById("btn-tts");
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.textContent = active ? "⏹ Stop Audio" : "🔊 Read Aloud";
+      btn.className = active
+        ? "inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-sky-600/30 hover:bg-sky-600/40 border border-sky-400/60 text-xs font-semibold text-sky-100 transition"
+        : "inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition";
+    }
+
+    function stopTts() {
+      ttsSpeaking = false;
+      ttsUtterance = null;
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore synthesis cancel errors
+        }
+      }
+      updateTtsUi(false);
+    }
+
+    function speakCardFront(cardOverride = null) {
+      if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        showBanner("Read Aloud (TTS) is not supported in this browser.", "warn");
+        return;
+      }
+      stopDictation();
+      stopTts();
+      const cards = getCourse(settings.courseId).cards;
+      const card = cardOverride || cards.find((c) => c.id === currentCardId) || cards[0];
+      if (!card) return;
+      const spokenFront = mathToSpokenEnglish(card.front);
+      const proofCue = card.requires_proof ? ". Includes proof." : "";
+      const text = `Card ${card.id}. ${spokenFront}${proofCue}`;
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = (typeof navigator !== "undefined" && navigator.language) ? navigator.language : "en-GB";
+      utt.rate = 1.0;
+      utt.onend = () => {
+        if (ttsUtterance === utt) {
+          ttsSpeaking = false;
+          ttsUtterance = null;
+          updateTtsUi(false);
+        }
+      };
+      utt.onerror = () => {
+        if (ttsUtterance === utt) {
+          ttsSpeaking = false;
+          ttsUtterance = null;
+          updateTtsUi(false);
+        }
+      };
+      ttsUtterance = utt;
+      ttsSpeaking = true;
+      updateTtsUi(true);
+      try {
+        window.speechSynthesis.speak(utt);
+      } catch {
+        stopTts();
+      }
+    }
+
     function renderStudy() {
       const course = getCourse(settings.courseId);
       const cards = course.cards;
@@ -9313,6 +10581,10 @@
 
       document.getElementById("card-num").textContent = `#${card.id} / ${cards.length}`;
       document.getElementById("card-section").textContent = card.section;
+      const relearnBadge = document.getElementById("card-relearn-badge");
+      if (relearnBadge) relearnBadge.classList.toggle("hidden", !currentCardIsRelearn);
+      const ttsAutoChk = document.getElementById("chk-tts-auto");
+      if (ttsAutoChk) ttsAutoChk.checked = Boolean(settings.ttsAutoRead);
       document.getElementById("card-length").textContent = `${card.length_tier} • ${lenMult.toFixed(2)}x`;
       document.getElementById("card-front").textContent = card.front;
 
@@ -9356,17 +10628,7 @@
       }
 
       document.getElementById("ref-answer").textContent = card.detailed_answer;
-
-      const pointsUl = document.getElementById("ref-points");
-      pointsUl.innerHTML = "";
-      card.points_list.forEach((pt, idx) => {
-        const li = document.createElement("li");
-        const tag = card.requires_proof
-          ? (idx === 0 ? "Statement (30): " : `Proof step ${idx}: `)
-          : "";
-        li.textContent = tag + pt;
-        pointsUl.appendChild(li);
-      });
+      renderRefPointsAndSteps(card);
 
       const notesDiv = document.getElementById("ref-notes");
       notesDiv.innerHTML = `
@@ -9374,12 +10636,23 @@
         <p>${escapeHtml(card.marking_notes)}</p>
       `;
 
+      renderRefPeekBar(card);
+      renderStudyFilterBar();
       renderStats();
       renderMathInEl(document.getElementById("ref-panel"));
     }
 
-    function openCard(cardId) {
+    function openCard(cardId, options = {}) {
       stopDictation();
+      stopTts();
+      usedVoiceForCard = false;
+      usedTypingForCard = false;
+      currentCardIsRelearn = Boolean(options.isRelearnSurface);
+      refStepsRevealed = 0;
+      clearScratchpad();
+      if (!document.getElementById("chk-pad-keep-ref")?.checked) {
+        toggleScratchpad(false);
+      }
       resetCardHints();
       activeGradeSeq += 1;
       resetGradeButton();
@@ -9392,6 +10665,9 @@
       document.getElementById("ref-panel").classList.add("hidden");
       renderStudy();
       setActiveTab("study");
+      if (settings.ttsAutoRead && !document.getElementById("view-study").classList.contains("hidden")) {
+        speakCardFront(target);
+      }
     }
 
     function renderAll58List() {
@@ -9528,7 +10804,7 @@
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.5.2",
+        appVersion: "1.6",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
@@ -11414,6 +12690,1132 @@
       }
     }
 
+    function buildReversedPrereqMap(courseId) {
+      const prereqs = COURSE_PREREQUISITES[courseId] || {};
+      const validIds = new Set(getCourse(courseId).cards.map((c) => c.id));
+      const rev = new Map();
+      for (const [depStr, pids] of Object.entries(prereqs)) {
+        const depId = Number(depStr);
+        if (!validIds.has(depId) || !Array.isArray(pids)) continue;
+        for (const pid of pids) {
+          if (!validIds.has(pid)) continue;
+          if (!rev.has(pid)) rev.set(pid, []);
+          const arr = rev.get(pid);
+          if (!arr.includes(depId)) arr.push(depId);
+        }
+      }
+      return rev;
+    }
+
+    function computeDownstreamReach(cardId, revMap) {
+      const directList = revMap.get(cardId) || [];
+      const directBlocked = directList.length;
+      const visited = new Set();
+      const queue = [];
+      for (const id of directList) {
+        if (id !== cardId && !visited.has(id)) {
+          visited.add(id);
+          queue.push(id);
+        }
+      }
+      let head = 0;
+      while (head < queue.length) {
+        const cur = queue[head++];
+        const nexts = revMap.get(cur) || [];
+        for (const nxt of nexts) {
+          if (nxt !== cardId && !visited.has(nxt)) {
+            visited.add(nxt);
+            queue.push(nxt);
+          }
+        }
+      }
+      return { directBlocked, transitiveBlocked: visited.size };
+    }
+
+    function computeMinScoreNext(scores) {
+      const slots = buildSlots15(scores);
+      let weightedSumOlder14 = 0;
+      for (let k = 0; k < SLOTS_COUNT - 1; k++) {
+        weightedSumOlder14 += (k + 1) * slots[k + 1];
+      }
+      return Math.ceil((PREREQ_UNLOCK_THRESHOLD * 120 - weightedSumOlder14) / SLOTS_COUNT);
+    }
+
+    function computeMedian(nums) {
+      if (!Array.isArray(nums) || nums.length === 0) return null;
+      const sorted = nums.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 1
+        ? sorted[mid]
+        : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function computeQuantile(sortedNums, q) {
+      if (!Array.isArray(sortedNums) || sortedNums.length === 0) return null;
+      if (sortedNums.length === 1) return sortedNums[0];
+      const pos = (sortedNums.length - 1) * q;
+      const lo = Math.floor(pos);
+      const hi = Math.ceil(pos);
+      if (lo === hi) return sortedNums[lo];
+      return sortedNums[lo] + (sortedNums[hi] - sortedNums[lo]) * (pos - lo);
+    }
+
+    function renderSparklineSvg(scores, strokeColor = "#38bdf8") {
+      if (!Array.isArray(scores) || scores.length === 0) return "";
+      const W = 72;
+      const H = 24;
+      const padX = 4;
+      const padY = 3;
+      const plotW = W - padX * 2;
+      const plotH = H - padY * 2;
+      const toY = (v) => padY + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+      const pts = scores.map((s, idx) => {
+        const x = scores.length === 1 ? W / 2 : padX + (idx / (scores.length - 1)) * plotW;
+        return { x, y: toY(s) };
+      });
+      const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const last = pts[pts.length - 1];
+      const y50 = toY(50).toFixed(1);
+      const y80 = toY(80).toFixed(1);
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="shrink-0 block select-none" aria-hidden="true">
+          <line x1="${padX}" y1="${y80}" x2="${W - padX}" y2="${y80}" stroke="rgba(16,185,129,0.28)" stroke-dasharray="2 2" />
+          <line x1="${padX}" y1="${y50}" x2="${W - padX}" y2="${y50}" stroke="rgba(245,158,11,0.28)" stroke-dasharray="2 2" />
+          ${pts.length >= 2 ? `<polyline fill="none" stroke="${strokeColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />` : ""}
+          <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="2.2" fill="${strokeColor}" />
+        </svg>
+      `;
+    }
+
+    function buildCardLookupByCourse() {
+      const map = {};
+      for (const cid of COURSE_ORDER) {
+        const byId = new Map();
+        for (const c of getCourse(cid).cards) {
+          byId.set(c.id, c);
+        }
+        map[cid] = byId;
+      }
+      return map;
+    }
+
+    function setInsightsTab(tabName) {
+      const valid = ["syllabus", "fluency", "cards", "forecast"];
+      insightsTab = valid.includes(tabName) ? tabName : "syllabus";
+      renderInsightsLab(loadAllCourseProgress(), Date.now());
+    }
+
+    function renderInsightsSyllabus(allStores) {
+      const bnHost = document.getElementById("ins-bottlenecks");
+      const bnActiveBtn = document.getElementById("ins-bn-active");
+      const bnAllBtn = document.getElementById("ins-bn-all");
+      const matrixHost = document.getElementById("ins-section-matrix");
+      const matrixPillsHost = document.getElementById("ins-matrix-course-pills");
+      if (!bnHost || !matrixHost || !matrixPillsHost) return;
+
+      const activeGroupCls = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition";
+      const idleGroupCls = "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+      if (bnActiveBtn) bnActiveBtn.className = insightsBnScope === "active" ? activeGroupCls : idleGroupCls;
+      if (bnAllBtn) bnAllBtn.className = insightsBnScope === "all" ? activeGroupCls : idleGroupCls;
+
+      // Stat 1: Bottleneck Cards & Fragile Keystones
+      const scopeCourses = insightsBnScope === "all" ? COURSE_ORDER : [settings.courseId];
+      const bottlenecks = [];
+      const keystones = [];
+
+      for (const cid of scopeCourses) {
+        const course = getCourse(cid);
+        const store = allStores?.[cid] || {};
+        const revMap = buildReversedPrereqMap(cid);
+        for (const c of course.cards) {
+          if (isCardLocked(cid, c.id, store)) continue;
+          const reach = computeDownstreamReach(c.id, revMap);
+          if (reach.transitiveBlocked <= 0) continue;
+          const scores = store?.[c.id]?.scores || [];
+          const rating = computeBaseRating(scores);
+          if (rating < PREREQ_UNLOCK_THRESHOLD) {
+            const minScoreNext = computeMinScoreNext(scores);
+            bottlenecks.push({
+              courseId: cid,
+              badge: course.badge,
+              cardId: c.id,
+              front: c.front,
+              rating,
+              directBlocked: reach.directBlocked,
+              transitiveBlocked: reach.transitiveBlocked,
+              minScoreNext
+            });
+          } else if (rating >= PREREQ_UNLOCK_THRESHOLD && rating < 62 && reach.transitiveBlocked >= 2) {
+            keystones.push({
+              courseId: cid,
+              badge: course.badge,
+              cardId: c.id,
+              front: c.front,
+              rating,
+              transitiveBlocked: reach.transitiveBlocked
+            });
+          }
+        }
+      }
+
+      bottlenecks.sort((a, b) =>
+        b.transitiveBlocked - a.transitiveBlocked ||
+        b.directBlocked - a.directBlocked ||
+        b.rating - a.rating ||
+        a.cardId - b.cardId
+      );
+      keystones.sort((a, b) => b.transitiveBlocked - a.transitiveBlocked || a.rating - b.rating);
+
+      const topBn = bottlenecks.slice(0, 5);
+      let bnHtml = "";
+      if (topBn.length === 0) {
+        bnHtml = `<div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 px-3.5 py-3 text-xs text-emerald-200">No unlocked bottleneck cards below ${PREREQ_UNLOCK_THRESHOLD} ${insightsBnScope === "all" ? "across all 5 courses" : `in ${escapeHtml(getCourse(settings.courseId).badge)}`}. All prerequisite chains are flowing cleanly!</div>`;
+      } else {
+        bnHtml = topBn.map((item) => {
+          const reqLabel = item.minScoreNext <= 100
+            ? `1 review ≥ ${Math.max(0, item.minScoreNext)}`
+            : "2 reviews ≥ 85";
+          return `
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">${escapeHtml(item.badge)} #${item.cardId}</span>
+                  <span class="text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(item.front)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <span>Rating <strong class="text-rose-300">${item.rating.toFixed(1)}</strong></span>
+                  <span>•</span>
+                  <span>Unlocks <strong class="text-amber-300">${item.directBlocked}</strong> direct / <strong class="text-amber-300">${item.transitiveBlocked}</strong> total</span>
+                  <span>•</span>
+                  <span class="text-sky-300 font-semibold">Need ${escapeHtml(reqLabel)}</span>
+                </div>
+              </div>
+              <button type="button" data-open-course="${escapeHtml(item.courseId)}" data-open-card="${item.cardId}" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition shrink-0">Study</button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (keystones.length > 0) {
+        const chips = keystones.slice(0, 6).map((k) => `
+          <button type="button" data-open-course="${escapeHtml(k.courseId)}" data-open-card="${k.cardId}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-950/35 hover:bg-amber-900/45 border border-amber-500/35 text-[11px] text-amber-200 transition">
+            <span class="font-bold text-amber-300">${escapeHtml(k.badge)} #${k.cardId}</span>
+            <span class="truncate max-w-[10rem]">${escapeHtml(k.front)}</span>
+            <span class="text-amber-400/90 font-semibold">${k.rating.toFixed(0)} • ${k.transitiveBlocked}↓</span>
+          </button>
+        `).join("");
+        bnHtml += `
+          <div class="pt-2 border-t border-slate-800/80 space-y-1.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">Fragile Keystones (50–62 rating supporting ≥ 2 cards)</div>
+            <div class="flex flex-wrap gap-1.5">${chips}</div>
+          </div>
+        `;
+      }
+      bnHost.innerHTML = bnHtml;
+
+      // Stat 2: Lecture Section Coverage Matrix
+      const matrixCid = (insightsMatrixCourse && COURSES[insightsMatrixCourse])
+        ? insightsMatrixCourse
+        : settings.courseId;
+      matrixPillsHost.innerHTML = COURSE_ORDER.map((cid) => {
+        const badge = getCourse(cid).badge;
+        const isSel = cid === matrixCid;
+        const cls = isSel
+          ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition"
+          : "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+        return `<button type="button" data-matrix-course="${escapeHtml(cid)}" class="${cls}">${escapeHtml(badge)}</button>`;
+      }).join("");
+
+      const matrixCourse = getCourse(matrixCid);
+      const matrixStore = allStores?.[matrixCid] || {};
+      const sectionOrder = [];
+      const sectionBuckets = new Map();
+      for (const c of matrixCourse.cards) {
+        const sec = c.section || "General";
+        if (!sectionBuckets.has(sec)) {
+          sectionBuckets.set(sec, []);
+          sectionOrder.push(sec);
+        }
+        sectionBuckets.get(sec).push(c);
+      }
+
+      matrixHost.innerHTML = sectionOrder.map((sec) => {
+        const list = sectionBuckets.get(sec);
+        let sumRating = 0;
+        let seen = 0;
+        let locked = 0;
+        for (const c of list) {
+          const scores = matrixStore?.[c.id]?.scores;
+          if (Array.isArray(scores) && scores.length > 0) seen += 1;
+          sumRating += computeBaseRating(scores);
+          if (isCardLocked(matrixCid, c.id, matrixStore)) locked += 1;
+        }
+        const meanRating = list.length > 0 ? sumRating / list.length : SEED_VALUE;
+        let tileCls;
+        let scoreCls;
+        if (meanRating >= 85) {
+          tileCls = "border-emerald-500/40 bg-emerald-950/25 hover:bg-emerald-950/40";
+          scoreCls = "text-emerald-300";
+        } else if (meanRating >= 70) {
+          tileCls = "border-sky-500/40 bg-sky-950/25 hover:bg-sky-950/40";
+          scoreCls = "text-sky-300";
+        } else if (meanRating >= 50) {
+          tileCls = "border-amber-500/40 bg-amber-950/25 hover:bg-amber-950/40";
+          scoreCls = "text-amber-300";
+        } else if (seen > 0) {
+          tileCls = "border-rose-500/40 bg-rose-950/25 hover:bg-rose-950/40";
+          scoreCls = "text-rose-300";
+        } else {
+          tileCls = "border-slate-800 bg-slate-900/80 hover:bg-slate-800/80";
+          scoreCls = "text-slate-300";
+        }
+        return `
+          <button type="button" data-filter-course="${escapeHtml(matrixCid)}" data-filter-section="${escapeHtml(sec)}" class="text-left rounded-2xl border ${tileCls} p-3 space-y-1.5 transition">
+            <div class="text-xs font-semibold text-white line-clamp-2 leading-snug">${escapeHtml(sec)}</div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-base font-extrabold ${scoreCls}">${meanRating.toFixed(1)}</span>
+              <span class="text-[11px] text-slate-300">${seen}/${list.length} seen</span>
+            </div>
+            ${locked > 0 ? `<div class="text-[10px] font-semibold text-amber-300/90">🔒 ${locked} locked</div>` : `<div class="text-[10px] text-slate-400">Tap to study</div>`}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderInsightsFluency(allStores) {
+      const proofHost = document.getElementById("ins-proof-split");
+      const voiceHost = document.getElementById("ins-voice-typed");
+      if (!proofHost || !voiceHost) return;
+
+      const cardLookup = buildCardLookupByCourse();
+      const logs = Array.isArray(analytics.reviewLog) ? analytics.reviewLog : [];
+
+      const mkBucket = () => ({ total: 0, seen: 0, ratingSum: 0, revCount: 0, gradeSum: 0, durations: [] });
+      const globalProof = mkBucket();
+      const globalDef = mkBucket();
+      const perCourseSplit = {};
+      for (const cid of COURSE_ORDER) {
+        perCourseSplit[cid] = { proof: mkBucket(), def: mkBucket() };
+      }
+
+      let weakestProof = null;
+      let weakestAnyProof = null;
+
+      for (const cid of COURSE_ORDER) {
+        const store = allStores?.[cid] || {};
+        for (const c of getCourse(cid).cards) {
+          const isProof = Boolean(c.requires_proof);
+          const g = isProof ? globalProof : globalDef;
+          const p = isProof ? perCourseSplit[cid].proof : perCourseSplit[cid].def;
+          const scores = store?.[c.id]?.scores;
+          const rating = computeBaseRating(scores);
+          const hasSeen = Array.isArray(scores) && scores.length > 0;
+
+          g.total += 1;
+          p.total += 1;
+          g.ratingSum += rating;
+          p.ratingSum += rating;
+          if (hasSeen) {
+            g.seen += 1;
+            p.seen += 1;
+          }
+
+          if (isProof) {
+            const candidate = { courseId: cid, badge: getCourse(cid).badge, cardId: c.id, front: c.front, rating };
+            if (!weakestAnyProof || rating < weakestAnyProof.rating) {
+              weakestAnyProof = candidate;
+            }
+            if (!isCardLocked(cid, c.id, store)) {
+              if (
+                !weakestProof ||
+                rating < weakestProof.rating - 0.001 ||
+                (Math.abs(rating - weakestProof.rating) <= 0.001 && cid === settings.courseId && weakestProof.courseId !== settings.courseId)
+              ) {
+                weakestProof = candidate;
+              }
+            }
+          }
+        }
+      }
+
+      const tierStats = {
+        short: { label: "Short", count: 0, gradeSum: 0, durSum: 0, durations: [] },
+        medium: { label: "Medium", count: 0, gradeSum: 0, durSum: 0, durations: [] },
+        long: { label: "Long", count: 0, gradeSum: 0, durSum: 0, durations: [] }
+      };
+
+      for (const e of logs) {
+        const card = cardLookup[e.courseId]?.get(e.cardId);
+        if (!card) continue;
+        const isProof = Boolean(card.requires_proof);
+        const g = isProof ? globalProof : globalDef;
+        const p = isProof ? perCourseSplit[e.courseId].proof : perCourseSplit[e.courseId].def;
+        g.revCount += 1;
+        g.gradeSum += e.score;
+        g.durations.push(e.durationMs);
+        p.revCount += 1;
+        p.gradeSum += e.score;
+        p.durations.push(e.durationMs);
+
+        const tierKey = tierStats[card.length_tier] ? card.length_tier : "medium";
+        const ts = tierStats[tierKey];
+        ts.count += 1;
+        ts.gradeSum += e.score;
+        ts.durSum += e.durationMs;
+        ts.durations.push(e.durationMs);
+      }
+
+      const proofAvgRating = globalProof.total > 0 ? globalProof.ratingSum / globalProof.total : SEED_VALUE;
+      const defAvgRating = globalDef.total > 0 ? globalDef.ratingSum / globalDef.total : SEED_VALUE;
+      const ratingGap = proofAvgRating - defAvgRating;
+      const proofAvgGrade = globalProof.revCount > 0 ? (globalProof.gradeSum / globalProof.revCount).toFixed(1) : "—";
+      const defAvgGrade = globalDef.revCount > 0 ? (globalDef.gradeSum / globalDef.revCount).toFixed(1) : "—";
+      const proofMedMs = computeMedian(globalProof.durations);
+      const defMedMs = computeMedian(globalDef.durations);
+
+      const gapBadgeCls = ratingGap < -2
+        ? "bg-rose-500/15 border-rose-400/35 text-rose-300"
+        : ratingGap > 2
+          ? "bg-emerald-500/15 border-emerald-400/35 text-emerald-300"
+          : "bg-sky-500/15 border-sky-400/35 text-sky-300";
+      const gapSign = ratingGap > 0 ? "+" : "";
+      const drillTarget = weakestProof || weakestAnyProof;
+
+      const renderTypeBox = (title, bucket, avgRating, avgGrade, medMs, accentCls) => `
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold ${accentCls}">${title}</span>
+            <span class="text-[11px] text-slate-400">${bucket.seen}/${bucket.total} seen</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-950/70 rounded-lg p-1.5">
+              <div class="text-[10px] text-slate-400">Avg Rating</div>
+              <div class="text-sm font-bold text-white">${avgRating.toFixed(1)}</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-1.5">
+              <div class="text-[10px] text-slate-400">Avg Grade</div>
+              <div class="text-sm font-bold text-white">${avgGrade}</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-1.5">
+              <div class="text-[10px] text-slate-400">Med Time</div>
+              <div class="text-sm font-bold text-white">${medMs !== null ? formatDurationMs(medMs) : "—"}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const courseRowsHtml = COURSE_ORDER.map((cid) => {
+        const badge = getCourse(cid).badge;
+        const pr = perCourseSplit[cid].proof;
+        const df = perCourseSplit[cid].def;
+        const prAvg = pr.total > 0 ? pr.ratingSum / pr.total : SEED_VALUE;
+        const dfAvg = df.total > 0 ? df.ratingSum / df.total : SEED_VALUE;
+        return `
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="w-10 font-bold text-slate-300 shrink-0">${escapeHtml(badge)}</span>
+            <div class="flex-1 space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-9 text-[10px] text-amber-300">Proof</span>
+                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width:${Math.min(100, prAvg).toFixed(1)}%"></div></div>
+                <span class="w-9 text-right font-semibold text-slate-200">${prAvg.toFixed(1)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-9 text-[10px] text-sky-300">Def</span>
+                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-sky-400 rounded-full" style="width:${Math.min(100, dfAvg).toFixed(1)}%"></div></div>
+                <span class="w-9 text-right font-semibold text-slate-200">${dfAvg.toFixed(1)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const tierColsHtml = ["short", "medium", "long"].map((k) => {
+        const t = tierStats[k];
+        const avgG = t.count > 0 ? (t.gradeSum / t.count).toFixed(1) : "—";
+        const medT = computeMedian(t.durations);
+        const rate = t.count > 0 && t.durSum > 0
+          ? `${(t.count / (t.durSum / 3600000)).toFixed(1)}/hr`
+          : "—";
+        return `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">${t.label}</span>
+              <span class="text-[10px] text-slate-400">${t.count} rev</span>
+            </div>
+            <div class="text-[11px] text-slate-300">Avg Grade: <strong class="text-white">${avgG}</strong></div>
+            <div class="text-[11px] text-slate-300">Med Time: <strong class="text-white">${medT !== null ? formatDurationMs(medT) : "—"}</strong></div>
+            <div class="text-[11px] text-sky-300 font-semibold">${rate}</div>
+          </div>
+        `;
+      }).join("");
+
+      proofHost.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Proofs vs. Definitions Split &amp; Length-Tier Pace</h3>
+            <p class="text-[11px] text-slate-400">Global &amp; per-course rating gap plus study speed by card length</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-xl border text-[11px] font-bold ${gapBadgeCls}">Proof Gap: ${gapSign}${ratingGap.toFixed(1)} pts</span>
+            ${drillTarget ? `<button type="button" data-open-course="${escapeHtml(drillTarget.courseId)}" data-open-card="${drillTarget.cardId}" class="px-3 py-1 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">Drill Weakest Proof (${escapeHtml(drillTarget.badge)} #${drillTarget.cardId})</button>` : ""}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${renderTypeBox("Proofs (requires_proof)", globalProof, proofAvgRating, proofAvgGrade, proofMedMs, "text-amber-300")}
+          ${renderTypeBox("Definitions & Statements", globalDef, defAvgRating, defAvgGrade, defMedMs, "text-sky-300")}
+        </div>
+        <div class="rounded-xl bg-slate-900/70 border border-slate-800/80 p-3 space-y-2">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Per-Course Proof vs. Definition Rating</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${courseRowsHtml}</div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Length-Tier Pace</div>
+          <div class="grid grid-cols-3 gap-2">${tierColsHtml}</div>
+        </div>
+      `;
+
+      // Stat 4: Voice (STT) vs Typed
+      const modeLogs = logs.filter((e) => e.inputMode === "voice" || e.inputMode === "typed" || e.inputMode === "mixed");
+      if (modeLogs.length === 0) {
+        voiceHost.innerHTML = `
+          <div>
+            <h3 class="text-sm font-bold text-white">Voice (STT) vs. Typed Answer</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Tracked on v1.6+ reviews — dictate or type a few answers to populate</p>
+          </div>
+        `;
+      } else {
+        const modeDefs = [
+          { key: "voice", label: "Voice (STT)", accent: "text-emerald-300" },
+          { key: "typed", label: "Typed", accent: "text-sky-300" },
+          { key: "mixed", label: "Mixed", accent: "text-amber-300" }
+        ];
+        const modeCols = modeDefs.map((m) => {
+          const items = modeLogs.filter((e) => e.inputMode === m.key);
+          const cnt = items.length;
+          const avgG = cnt > 0 ? (items.reduce((s, e) => s + e.score, 0) / cnt).toFixed(1) : "—";
+          const medT = computeMedian(items.map((e) => e.durationMs));
+          const durSum = items.reduce((s, e) => s + e.durationMs, 0);
+          const rate = cnt > 0 && durSum > 0 ? `${(cnt / (durSum / 3600000)).toFixed(1)} cards/hr` : "—";
+          return `
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold ${m.accent}">${m.label}</span>
+                <span class="text-[10px] text-slate-400">${cnt} ${cnt === 1 ? "review" : "reviews"}</span>
+              </div>
+              <div class="text-[11px] text-slate-300">Avg Grade: <strong class="text-white">${avgG}</strong></div>
+              <div class="text-[11px] text-slate-300">Med Time: <strong class="text-white">${medT !== null ? formatDurationMs(medT) : "—"}</strong></div>
+              <div class="text-[11px] font-semibold text-sky-300">${rate}</div>
+            </div>
+          `;
+        }).join("");
+        voiceHost.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Voice (STT) vs. Typed Answer</h3>
+              <p class="text-[11px] text-slate-400">${modeLogs.length} v1.6+ reviews with tracked input mode</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">${modeCols}</div>
+        `;
+      }
+    }
+
+    function renderInsightsCards(allStores) {
+      const clHost = document.getElementById("ins-climbers-leeches");
+      const clClimbBtn = document.getElementById("ins-cl-climbers");
+      const clLeechBtn = document.getElementById("ins-cl-leeches");
+      const volHost = document.getElementById("ins-volatility");
+      const vol30Btn = document.getElementById("ins-vol-30");
+      const volAllBtn = document.getElementById("ins-vol-all");
+      if (!clHost || !volHost) return;
+
+      const activeBtnCls = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition";
+      const idleBtnCls = "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+      if (clClimbBtn) clClimbBtn.className = insightsClimbersMode === "climbers" ? activeBtnCls : idleBtnCls;
+      if (clLeechBtn) clLeechBtn.className = insightsClimbersMode === "leeches" ? activeBtnCls : idleBtnCls;
+      if (vol30Btn) vol30Btn.className = insightsVolRange === "30" ? activeBtnCls : idleBtnCls;
+      if (volAllBtn) volAllBtn.className = insightsVolRange === "all" ? activeBtnCls : idleBtnCls;
+
+      const logs = Array.isArray(analytics.reviewLog) ? analytics.reviewLog : [];
+      const durByCard = new Map();
+      for (const e of logs) {
+        const key = `${e.courseId}|${e.cardId}`;
+        durByCard.set(key, (durByCard.get(key) || 0) + e.durationMs);
+      }
+
+      const climbers = [];
+      const leeches = [];
+      const volatiles = [];
+
+      for (const cid of COURSE_ORDER) {
+        const course = getCourse(cid);
+        const store = allStores?.[cid] || {};
+        for (const c of course.cards) {
+          const scores = store?.[c.id]?.scores;
+          if (!Array.isArray(scores) || scores.length < 3) continue;
+          const n = scores.length;
+          const rating = computeBaseRating(scores);
+          const early = (scores[0] + scores[1]) / 2;
+          const recent = (scores[n - 2] + scores[n - 1]) / 2;
+          const delta = recent - early;
+          if (delta > 0) {
+            climbers.push({ courseId: cid, badge: course.badge, cardId: c.id, front: c.front, scores, early, recent, delta });
+          }
+
+          const failCount = scores.filter((s) => s < 60).length;
+          const failRate = failCount / n;
+          if (rating < 70 && failRate >= 0.4) {
+            const minsSpent = (durByCard.get(`${cid}|${c.id}`) || 0) / 60000;
+            const leechIndex = failRate * Math.log(1 + n) * (1 + minsSpent / 15);
+            leeches.push({ courseId: cid, badge: course.badge, cardId: c.id, front: c.front, scores, rating, tries: n, failCount, minsSpent, leechIndex });
+          }
+
+          let dropSum = 0;
+          for (let t = 1; t < n; t++) {
+            dropSum += Math.max(0, scores[t - 1] - scores[t]);
+          }
+          const meanDrop = dropSum / (n - 1);
+          if (meanDrop > 0) {
+            volatiles.push({ courseId: cid, badge: course.badge, cardId: c.id, front: c.front, rating, meanDrop });
+          }
+        }
+      }
+
+      climbers.sort((a, b) => b.delta - a.delta || b.recent - a.recent);
+      leeches.sort((a, b) => b.leechIndex - a.leechIndex || b.failCount - a.failCount);
+      volatiles.sort((a, b) => b.meanDrop - a.meanDrop);
+
+      if (insightsClimbersMode === "climbers") {
+        const top = climbers.slice(0, 5);
+        if (top.length === 0) {
+          clHost.innerHTML = `<div class="text-xs text-slate-400">No positive score climbs across cards with ≥ 3 attempts yet.</div>`;
+        } else {
+          clHost.innerHTML = top.map((item) => `
+            <button type="button" data-open-course="${escapeHtml(item.courseId)}" data-open-card="${item.cardId}" class="w-full text-left rounded-xl bg-slate-900/90 hover:bg-slate-800/80 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-3 transition">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">${escapeHtml(item.badge)} #${item.cardId}</span>
+                  <span class="text-xs font-semibold text-white truncate">${escapeHtml(item.front)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400">${item.early.toFixed(0)} → ${item.recent.toFixed(0)} <span class="font-bold text-emerald-400">(+${item.delta.toFixed(1)})</span></div>
+              </div>
+              ${renderSparklineSvg(item.scores, "#34d399")}
+            </button>
+          `).join("");
+        }
+      } else {
+        const top = leeches.slice(0, 5);
+        if (top.length === 0) {
+          clHost.innerHTML = `<div class="text-xs text-emerald-300">No stubborn leeches detected (cards with ≥ 3 tries, rating &lt; 70, and ≥ 40% sub-60 scores).</div>`;
+        } else {
+          clHost.innerHTML = top.map((item) => `
+            <button type="button" data-open-course="${escapeHtml(item.courseId)}" data-open-card="${item.cardId}" class="w-full text-left rounded-xl bg-slate-900/90 hover:bg-slate-800/80 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-3 transition">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-400/30 text-rose-300 text-[10px] font-bold">${escapeHtml(item.badge)} #${item.cardId}</span>
+                  <span class="text-xs font-semibold text-white truncate">${escapeHtml(item.front)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400">${item.tries} tries • ${Math.round(item.minsSpent)}m spent • <span class="text-rose-300 font-semibold">${item.failCount} fails</span> • rating ${item.rating.toFixed(1)}</div>
+              </div>
+              ${renderSparklineSvg(item.scores, "#fb7185")}
+            </button>
+          `).join("");
+        }
+      }
+
+      // Stat 6: Score Consistency & Volatility
+      const sortedLogs = logs.slice().sort((a, b) => a.ts - b.ts);
+      const sample = insightsVolRange === "30" ? sortedLogs.slice(-30) : sortedLogs;
+      let volHtml = "";
+      if (sample.length === 0) {
+        volHtml = `<div class="text-xs text-slate-400">Log a few graded reviews to compute floor, median, ceiling &amp; volatility.</div>`;
+      } else {
+        const vals = sample.map((e) => e.score).sort((a, b) => a - b);
+        const p10 = computeQuantile(vals, 0.1);
+        const p50 = computeQuantile(vals, 0.5);
+        const p90 = computeQuantile(vals, 0.9);
+        const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
+        const variance = vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / vals.length;
+        const stdDev = Math.sqrt(variance);
+        const masteryHit = (sample.filter((e) => e.score >= 80).length / sample.length) * 100;
+        const lapseRate = (sample.filter((e) => e.score < 50).length / sample.length) * 100;
+
+        let sdBadgeText = "Moderate";
+        let sdBadgeCls = "bg-sky-500/15 border-sky-400/35 text-sky-300";
+        if (stdDev < 12) {
+          sdBadgeText = "Steady";
+          sdBadgeCls = "bg-emerald-500/15 border-emerald-400/35 text-emerald-300";
+        } else if (stdDev > 22) {
+          sdBadgeText = "Boom-or-Bust";
+          sdBadgeCls = "bg-rose-500/15 border-rose-400/35 text-rose-300";
+        }
+
+        const W = 560;
+        const H = 68;
+        const padL = 24;
+        const padR = 24;
+        const trackW = W - padL - padR;
+        const toX = (v) => padL + (Math.max(0, Math.min(100, v)) / 100) * trackW;
+        const x10 = toX(p10);
+        const x50 = toX(p50);
+        const x90 = toX(p90);
+        const ticks = [0, 25, 50, 75, 100].map((t) => {
+          const tx = toX(t).toFixed(1);
+          return `<line x1="${tx}" y1="24" x2="${tx}" y2="38" stroke="#475569" stroke-width="1" /><text x="${tx}" y="52" text-anchor="middle" fill="#94a3b8" font-size="10">${t}</text>`;
+        }).join("");
+
+        volHtml = `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span class="text-slate-300">Sample: <strong class="text-white">${sample.length}</strong> reviews</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-emerald-300 font-semibold">Hit ≥80: ${masteryHit.toFixed(0)}%</span>
+                <span class="text-rose-300 font-semibold">Lapse &lt;50: ${lapseRate.toFixed(0)}%</span>
+                <span class="px-2 py-0.5 rounded-lg border font-bold ${sdBadgeCls}">σ ${stdDev.toFixed(1)} • ${sdBadgeText}</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block select-none" role="img" aria-label="Score floor median and ceiling track">
+              <line x1="${padL}" y1="31" x2="${W - padR}" y2="31" stroke="#334155" stroke-width="4" stroke-linecap="round" />
+              ${ticks}
+              <rect x="${x10.toFixed(1)}" y="24" width="${Math.max(3, x90 - x10).toFixed(1)}" height="14" rx="7" fill="rgba(56,189,248,0.35)" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="${x10.toFixed(1)}" y1="20" x2="${x10.toFixed(1)}" y2="42" stroke="#fb7185" stroke-width="2" />
+              <line x1="${x90.toFixed(1)}" y1="20" x2="${x90.toFixed(1)}" y2="42" stroke="#34d399" stroke-width="2" />
+              <circle cx="${x50.toFixed(1)}" cy="31" r="5.5" fill="#f8fafc" stroke="#0284c7" stroke-width="2" />
+              <text x="${x10.toFixed(1)}" y="14" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">Floor ${p10.toFixed(0)}</text>
+              <text x="${x50.toFixed(1)}" y="14" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="800">Med ${p50.toFixed(0)}</text>
+              <text x="${x90.toFixed(1)}" y="14" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Ceil ${p90.toFixed(0)}</text>
+            </svg>
+          </div>
+        `;
+      }
+
+      const topVol = volatiles.slice(0, 3);
+      if (topVol.length > 0) {
+        volHtml += `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Most Volatile Cards (Largest Score Drops)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              ${topVol.map((v) => `
+                <button type="button" data-open-course="${escapeHtml(v.courseId)}" data-open-card="${v.cardId}" class="text-left rounded-xl bg-slate-900/90 hover:bg-slate-800/80 border border-slate-800 p-2.5 space-y-1 transition">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold">${escapeHtml(v.badge)} #${v.cardId}</span>
+                    <span class="text-[11px] font-bold text-rose-300">−${v.meanDrop.toFixed(1)}/rev</span>
+                  </div>
+                  <div class="text-xs font-semibold text-white truncate">${escapeHtml(v.front)}</div>
+                  <div class="text-[10px] text-slate-400">Rating ${v.rating.toFixed(1)}</div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+      volHost.innerHTML = volHtml;
+    }
+
+    function renderInsightsForecast(allStores, nowMs = Date.now()) {
+      const forecastHost = document.getElementById("ins-forecast-box");
+      const wrapHost = document.getElementById("ins-wrapped-box");
+      const wrapRangeEl = document.getElementById("ins-wrap-range");
+      const examDateInput = document.getElementById("ins-exam-date");
+      const targetPills = document.getElementById("ins-target-pills");
+      const wrapThisBtn = document.getElementById("ins-wrap-this");
+      const wrapLastBtn = document.getElementById("ins-wrap-last");
+      if (!forecastHost || !wrapHost) return;
+
+      const targetScore = [75, 80, 85, 90].includes(Number(settings.targetScore))
+        ? Number(settings.targetScore)
+        : 80;
+      if (examDateInput && examDateInput.value !== (settings.examDate || "")) {
+        examDateInput.value = settings.examDate || "";
+      }
+      if (targetPills) {
+        targetPills.querySelectorAll("[data-target-score]").forEach((btn) => {
+          const val = Number(btn.getAttribute("data-target-score"));
+          btn.className = val === targetScore
+            ? "px-2 py-0.5 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition"
+            : "px-2 py-0.5 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+        });
+      }
+
+      const activeBtnCls = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition";
+      const idleBtnCls = "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+      if (wrapThisBtn) wrapThisBtn.className = insightsWrapWeek === "this" ? activeBtnCls : idleBtnCls;
+      if (wrapLastBtn) wrapLastBtn.className = insightsWrapWeek === "last" ? activeBtnCls : idleBtnCls;
+
+      // Stat 7A: Exponential gap-closure Exam-Readiness Trajectory
+      const S0 = computeOverallScore(allStores);
+      const history = (Array.isArray(analytics.scoreHistory) ? analytics.scoreHistory : [])
+        .slice()
+        .sort((a, b) => a.ts - b.ts);
+      const logs = (Array.isArray(analytics.reviewLog) ? analytics.reviewLog : [])
+        .slice()
+        .sort((a, b) => a.ts - b.ts);
+
+      const cutoff14 = nowMs - 14 * 86400000;
+      const recentPts = history.filter((p) => p.ts >= cutoff14);
+      const recentHours = logs.filter((e) => e.ts >= cutoff14).reduce((s, e) => s + e.durationMs, 0) / 3600000;
+      const allHours = logs.reduce((s, e) => s + e.durationMs, 0) / 3600000;
+
+      let calStartScore = null;
+      let calStartTs = null;
+      let calHours = 0;
+      let calSource = "";
+      if (recentPts.length >= 2 && recentHours >= 0.05) {
+        calStartScore = recentPts[0].score;
+        calStartTs = recentPts[0].ts;
+        calHours = recentHours;
+        calSource = "14d pace";
+      } else if (history.length >= 2 && allHours >= 0.05) {
+        calStartScore = history[0].score;
+        calStartTs = history[0].ts;
+        calHours = allHours;
+        calSource = "all-time pace";
+      }
+
+      let k = 0;
+      let hoursPerDay = 0;
+      let calibrated = false;
+      if (calStartScore !== null && calHours > 0 && S0 < 100 && calStartScore < 100) {
+        calibrated = true;
+        const daysSpan = Math.max(1, (nowMs - calStartTs) / 86400000);
+        hoursPerDay = calHours / daysSpan;
+        if (S0 > calStartScore) {
+          k = -Math.log((100 - S0) / (100 - calStartScore)) / calHours;
+        }
+      }
+
+      let hoursToTargetText = "Log more reviews";
+      let hoursToTargetSub = "Need ≥ 2 history points & active study time";
+      if (S0 >= targetScore) {
+        hoursToTargetText = "0h (Reached!)";
+        hoursToTargetSub = `Current ${S0.toFixed(1)} ≥ target ${targetScore}`;
+      } else if (calibrated && k > 0) {
+        const hTarget = -Math.log((100 - targetScore) / (100 - S0)) / k;
+        hoursToTargetText = hTarget < 10 ? `${hTarget.toFixed(1)}h` : `${Math.round(hTarget)}h`;
+        hoursToTargetSub = `At ${hoursPerDay.toFixed(1)}h/day (${calSource})`;
+      } else if (calibrated && k <= 0) {
+        hoursToTargetText = "Flat / negative";
+        hoursToTargetSub = `Score Δ ≤ 0 over ${calSource}`;
+      }
+
+      let projExamText = "Set exam date";
+      let projExamSub = "Pick a target date above";
+      let projExamCls = "text-slate-300";
+      let examEndMs = null;
+      if (settings.examDate) {
+        const examDt = parseLocalDateKey(settings.examDate);
+        if (examDt) {
+          examEndMs = new Date(examDt.getFullYear(), examDt.getMonth(), examDt.getDate(), 23, 59, 59, 999).getTime();
+          if (examEndMs <= nowMs) {
+            projExamText = "Date passed";
+            projExamSub = formatShortDate(examDt, true);
+            projExamCls = "text-amber-300";
+          } else if (S0 >= 100) {
+            projExamText = "100.0";
+            projExamSub = `On ${formatShortDate(examDt, true)}`;
+            projExamCls = "text-emerald-400";
+          } else if (!calibrated) {
+            projExamText = "—";
+            projExamSub = "Log a few reviews to calibrate velocity";
+          } else if (k <= 0) {
+            projExamText = S0.toFixed(1);
+            projExamSub = `Flat pace to ${formatShortDate(examDt, true)}`;
+            projExamCls = "text-amber-300";
+          } else {
+            const daysLeft = (examEndMs - nowMs) / 86400000;
+            const projHours = Math.max(0, hoursPerDay * daysLeft);
+            const sExam = 100 - (100 - S0) * Math.exp(-k * projHours);
+            projExamText = sExam.toFixed(1);
+            projExamSub = `${Math.ceil(daysLeft)}d left (~${projHours.toFixed(1)}h at current pace)`;
+            projExamCls = sExam >= targetScore
+              ? "text-emerald-400"
+              : sExam >= targetScore - 4
+                ? "text-amber-300"
+                : "text-rose-300";
+          }
+        }
+      }
+
+      // Burn-up SVG chart
+      const histWindow = recentPts.length >= 2 ? recentPts : history.slice(-30);
+      const pastPts = histWindow.length > 0 ? histWindow : [{ ts: nowMs, score: S0 }];
+      const startPlotTs = Math.min(pastPts[0].ts, nowMs - 86400000);
+      const futureHorizonDays = (examEndMs && examEndMs > nowMs)
+        ? Math.min(180, Math.max(2, (examEndMs - nowMs) / 86400000))
+        : 21;
+      const endPlotTs = nowMs + futureHorizonDays * 86400000;
+      const allPlotScores = [
+        ...pastPts.map((p) => p.score),
+        S0,
+        targetScore
+      ];
+      const forecastSamples = [];
+      if (calibrated && k > 0 && hoursPerDay > 0) {
+        for (let step = 0; step <= 12; step++) {
+          const frac = step / 12;
+          const dFromNow = futureHorizonDays * frac;
+          const ts = nowMs + dFromNow * 86400000;
+          const sc = 100 - (100 - S0) * Math.exp(-k * hoursPerDay * dFromNow);
+          forecastSamples.push({ ts, score: sc });
+          allPlotScores.push(sc);
+        }
+      }
+
+      const rawMinY = Math.min(...allPlotScores);
+      const rawMaxY = Math.max(...allPlotScores);
+      const yMin = Math.max(0, Math.floor((rawMinY - 4) / 5) * 5);
+      const yMax = Math.min(100, Math.ceil((rawMaxY + 4) / 5) * 5);
+      const ySpan = Math.max(5, yMax - yMin);
+      const W = 560;
+      const H = 150;
+      const padL = 36;
+      const padR = 16;
+      const padT = 16;
+      const padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const xSpan = Math.max(1, endPlotTs - startPlotTs);
+      const mapX = (ts) => padL + ((ts - startPlotTs) / xSpan) * plotW;
+      const mapY = (sc) => padT + plotH - ((sc - yMin) / ySpan) * plotH;
+
+      const targetY = mapY(targetScore).toFixed(1);
+      const nowX = mapX(nowMs).toFixed(1);
+      const nowY = mapY(S0).toFixed(1);
+      const pastPoly = [...pastPts, { ts: nowMs, score: S0 }]
+        .map((p) => `${mapX(p.ts).toFixed(1)},${mapY(p.score).toFixed(1)}`)
+        .join(" ");
+      const forecastPoly = forecastSamples.length >= 2
+        ? forecastSamples.map((p) => `${mapX(p.ts).toFixed(1)},${mapY(p.score).toFixed(1)}`).join(" ")
+        : "";
+      const rightLabel = (examEndMs && examEndMs > nowMs)
+        ? formatShortDate(new Date(examEndMs))
+        : "+21d";
+
+      forecastHost.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Est. Hours to Target (${targetScore})</div>
+            <div class="text-lg font-extrabold text-sky-300 mt-0.5">${escapeHtml(hoursToTargetText)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(hoursToTargetSub)}</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Projected Score on Exam Date</div>
+            <div class="text-lg font-extrabold ${projExamCls} mt-0.5">${escapeHtml(projExamText)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(projExamSub)}</div>
+          </div>
+        </div>
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block select-none" role="img" aria-label="Exam readiness trajectory burn-up chart">
+            <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="#10b981" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.8" />
+            <text x="${padL + 4}" y="${(Number(targetY) - 4).toFixed(1)}" fill="#6ee7b7" font-size="9.5" font-weight="700">Target ${targetScore}</text>
+            <line x1="${nowX}" y1="${padT}" x2="${nowX}" y2="${padT + plotH}" stroke="#475569" stroke-width="1" stroke-dasharray="2 3" />
+            <text x="${padL - 5}" y="${(padT + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="9.5">${yMax}</text>
+            <text x="${padL - 5}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="9.5">${yMin}</text>
+            <polyline fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pastPoly}" />
+            ${forecastPoly ? `<polyline fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" points="${forecastPoly}" />` : ""}
+            <circle cx="${nowX}" cy="${nowY}" r="3.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5" />
+            <text x="${nowX}" y="${H - 7}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="600">Now (${S0.toFixed(1)})</text>
+            <text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#94a3b8" font-size="9.5">${escapeHtml(rightLabel)}</text>
+          </svg>
+        </div>
+      `;
+
+      // Stat 7B: Weekly "BathMike Wrapped" Recap
+      const thisWeek = getCalendarWeekBounds(nowMs);
+      const wrapWeek = insightsWrapWeek === "last"
+        ? getCalendarWeekBounds(thisWeek.startMs - 86400000)
+        : thisWeek;
+      const prevWeek = getCalendarWeekBounds(wrapWeek.startMs - 86400000);
+      if (wrapRangeEl) {
+        wrapRangeEl.textContent = `${formatShortDate(wrapWeek.startDate)} – ${formatShortDate(wrapWeek.sundayDate, true)}`;
+      }
+
+      const weekLogs = logs.filter((e) => e.ts >= wrapWeek.startMs && e.ts < wrapWeek.endMs);
+      const prevLogs = logs.filter((e) => e.ts >= prevWeek.startMs && e.ts < prevWeek.endMs);
+
+      const weekTimeMs = weekLogs.reduce((s, e) => s + e.durationMs, 0);
+      const prevTimeMs = prevLogs.reduce((s, e) => s + e.durationMs, 0);
+      const cardDelta = weekLogs.length - prevLogs.length;
+      const timeDiffMin = Math.round((weekTimeMs - prevTimeMs) / 60000);
+      const deltaText = prevLogs.length > 0 || weekLogs.length > 0
+        ? `${cardDelta >= 0 ? "+" : ""}${cardDelta} cards • ${timeDiffMin >= 0 ? "+" : ""}${timeDiffMin}m vs prior wk`
+        : "No prior week baseline";
+
+      // Peak 2-hour local brain window
+      let bestWin = null;
+      for (let h = 0; h < 24; h++) {
+        const h2 = (h + 1) % 24;
+        const winEntries = weekLogs.filter((e) => {
+          const hr = new Date(e.ts).getHours();
+          return hr === h || hr === h2;
+        });
+        if (winEntries.length < 2) continue;
+        const avg = winEntries.reduce((s, e) => s + e.score, 0) / winEntries.length;
+        if (
+          !bestWin ||
+          avg > bestWin.avg + 0.01 ||
+          (Math.abs(avg - bestWin.avg) <= 0.01 && winEntries.length > bestWin.count)
+        ) {
+          bestWin = { h, avg, count: winEntries.length };
+        }
+      }
+      const peakWinMain = bestWin
+        ? `${String(bestWin.h).padStart(2, "0")}:00–${String((bestWin.h + 2) % 24).padStart(2, "0")}:00`
+        : "—";
+      const peakWinSub = bestWin
+        ? `${bestWin.avg.toFixed(1)} avg across ${bestWin.count} reviews`
+        : "Need ≥ 2 reviews in a 2h block";
+
+      // MVP Course
+      const byCourse = new Map();
+      for (const e of weekLogs) {
+        if (!byCourse.has(e.courseId)) byCourse.set(e.courseId, { count: 0, scoreSum: 0, durMs: 0 });
+        const b = byCourse.get(e.courseId);
+        b.count += 1;
+        b.scoreSum += e.score;
+        b.durMs += e.durationMs;
+      }
+      let mvpCid = null;
+      let mvpData = null;
+      for (const [cid, data] of byCourse.entries()) {
+        const avg = data.scoreSum / data.count;
+        if (
+          !mvpData ||
+          data.count > mvpData.count ||
+          (data.count === mvpData.count && avg > mvpData.avg) ||
+          (data.count === mvpData.count && avg === mvpData.avg && data.durMs > mvpData.durMs)
+        ) {
+          mvpCid = cid;
+          mvpData = { ...data, avg };
+        }
+      }
+      const mvpMain = mvpCid ? getCourse(mvpCid).badge : "—";
+      const mvpSub = mvpCid
+        ? `${mvpData.count} cards • ${mvpData.avg.toFixed(1)} avg`
+        : "No cards reviewed this week";
+
+      // Card of the Week
+      const cardLookup = buildCardLookupByCourse();
+      const weekCardMap = new Map();
+      for (const e of weekLogs) {
+        const kId = `${e.courseId}|${e.cardId}`;
+        if (!weekCardMap.has(kId)) weekCardMap.set(kId, []);
+        weekCardMap.get(kId).push(e);
+      }
+      let bestCard = null;
+      let bestClimb = -Infinity;
+      let fallbackCard = null;
+      for (const [kId, entries] of weekCardMap.entries()) {
+        const [cid, cardIdStr] = kId.split("|");
+        const cardId = Number(cardIdStr);
+        const card = cardLookup[cid]?.get(cardId);
+        if (!card) continue;
+        const sortedE = entries.slice().sort((a, b) => a.ts - b.ts);
+        const lastWeekScore = sortedE[sortedE.length - 1].score;
+        const maxWeekScore = Math.max(...sortedE.map((x) => x.score));
+        let climb = 0;
+        if (sortedE.length >= 2) {
+          climb = lastWeekScore - sortedE[0].score;
+        } else {
+          const events = allStores?.[cid]?.[cardId]?.scoreEvents || [];
+          const prior = events.filter((ev) => ev.ts < wrapWeek.startMs);
+          if (prior.length > 0) {
+            climb = lastWeekScore - prior[prior.length - 1].score;
+          }
+        }
+        if (climb > 0 && climb > bestClimb) {
+          bestClimb = climb;
+          bestCard = { courseId: cid, badge: getCourse(cid).badge, cardId, front: card.front, detail: `+${climb.toFixed(1)} climb this week` };
+        }
+        const rankScore = (card.requires_proof ? 1000 : 0) + maxWeekScore;
+        if (!fallbackCard || rankScore > fallbackCard.rankScore) {
+          fallbackCard = { courseId: cid, badge: getCourse(cid).badge, cardId, front: card.front, rankScore, detail: `Top score ${maxWeekScore.toFixed(1)}${card.requires_proof ? " (Proof)" : ""}` };
+        }
+      }
+      const cardOfWeek = bestCard || fallbackCard;
+
+      // BathMike Status
+      const wrapWeekKey = getLocalDateKey(wrapWeek.startMs);
+      const bathRec = analytics.bathMike?.weeks?.[wrapWeekKey] || null;
+      const mike = getMikeById(bathRec?.mikeId || getMikeForWeekKey(wrapWeekKey).id);
+      const wPct = Math.min(100, Math.round((weekTimeMs / BATH_WATER_TARGET_MS) * 100));
+      const sPct = bathRec
+        ? Math.min(100, Math.round((Math.max(0, Number(bathRec.peakScore || 0) - Number(bathRec.startScore || 0)) / BATH_SOAP_TARGET_GAIN) * 100))
+        : 0;
+      const isClean = Boolean(bathRec?.completedAt);
+
+      wrapHost.innerHTML = `
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Effort</div>
+          <div class="text-sm font-bold text-white">${formatDurationMs(weekTimeMs)} • ${weekLogs.length} cards</div>
+          <div class="text-[11px] text-slate-400">${escapeHtml(deltaText)}</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Peak 2h Brain Window</div>
+          <div class="text-sm font-bold text-sky-300">${escapeHtml(peakWinMain)}</div>
+          <div class="text-[11px] text-slate-400">${escapeHtml(peakWinSub)}</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">MVP Course</div>
+          <div class="text-sm font-bold text-emerald-300">${escapeHtml(mvpMain)}</div>
+          <div class="text-[11px] text-slate-400">${escapeHtml(mvpSub)}</div>
+        </div>
+        ${cardOfWeek ? `
+          <button type="button" data-open-course="${escapeHtml(cardOfWeek.courseId)}" data-open-card="${cardOfWeek.cardId}" class="text-left rounded-xl bg-slate-900/90 hover:bg-slate-800/80 border border-slate-800 p-3 space-y-1 transition">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Card of the Week</div>
+            <div class="text-xs font-bold text-amber-300 truncate">${escapeHtml(cardOfWeek.badge)} #${cardOfWeek.cardId} • ${escapeHtml(cardOfWeek.front)}</div>
+            <div class="text-[11px] text-slate-300">${escapeHtml(cardOfWeek.detail)}</div>
+          </button>
+        ` : `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Card of the Week</div>
+            <div class="text-sm font-bold text-slate-400">—</div>
+            <div class="text-[11px] text-slate-400">No cards reviewed this week</div>
+          </div>
+        `}
+        <div class="rounded-xl bg-slate-900/90 border ${isClean ? "border-emerald-500/40" : "border-slate-800"} p-3 flex items-center gap-2.5 sm:col-span-2 lg:col-span-2">
+          ${renderMikeAvatarSvg(mike.id, 40)}
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">BathMike Status</div>
+            <div class="text-xs font-bold text-white truncate">${escapeHtml(mike.name)}</div>
+            <div class="text-[11px] ${isClean ? "text-emerald-300 font-semibold" : "text-sky-300"}">${isClean ? "Clean Trophy Earned! ✨" : `Water ${wPct}% • Soap ${sPct}%`}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInsightsLab(allStores, nowMs = Date.now()) {
+      const tabs = {
+        syllabus: { btn: document.getElementById("ins-tab-syllabus"), panel: document.getElementById("ins-panel-syllabus") },
+        fluency: { btn: document.getElementById("ins-tab-fluency"), panel: document.getElementById("ins-panel-fluency") },
+        cards: { btn: document.getElementById("ins-tab-cards"), panel: document.getElementById("ins-panel-cards") },
+        forecast: { btn: document.getElementById("ins-tab-forecast"), panel: document.getElementById("ins-panel-forecast") }
+      };
+      const activeCls = "px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold transition text-center";
+      const idleCls = "px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition text-center";
+
+      for (const [key, item] of Object.entries(tabs)) {
+        const isCur = key === insightsTab;
+        if (item.btn) {
+          item.btn.setAttribute("aria-selected", String(isCur));
+          item.btn.className = isCur ? activeCls : idleCls;
+        }
+        if (item.panel) {
+          item.panel.classList.toggle("hidden", !isCur);
+        }
+      }
+
+      if (insightsTab === "syllabus") {
+        renderInsightsSyllabus(allStores);
+      } else if (insightsTab === "fluency") {
+        renderInsightsFluency(allStores);
+      } else if (insightsTab === "cards") {
+        renderInsightsCards(allStores);
+      } else if (insightsTab === "forecast") {
+        renderInsightsForecast(allStores, nowMs);
+      }
+    }
+
     function renderProgress() {
       const now = Date.now();
       const allStores = loadAllCourseProgress();
@@ -11499,6 +13901,7 @@
         `;
       }).join("");
 
+      renderInsightsLab(allStores, now);
       renderBathMikeScreen(allStores, now);
     }
 
@@ -11648,15 +14051,336 @@
         renderStudyCalendarCard(loadAllCourseProgress(), Date.now());
       });
 
+      // Insights Lab Tabs, Controls & Event Delegation
+      document.getElementById("ins-tab-syllabus").addEventListener("click", () => setInsightsTab("syllabus"));
+      document.getElementById("ins-tab-fluency").addEventListener("click", () => setInsightsTab("fluency"));
+      document.getElementById("ins-tab-cards").addEventListener("click", () => setInsightsTab("cards"));
+      document.getElementById("ins-tab-forecast").addEventListener("click", () => setInsightsTab("forecast"));
+      document.getElementById("ins-bn-active").addEventListener("click", () => {
+        insightsBnScope = "active";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-bn-all").addEventListener("click", () => {
+        insightsBnScope = "all";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-cl-climbers").addEventListener("click", () => {
+        insightsClimbersMode = "climbers";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-cl-leeches").addEventListener("click", () => {
+        insightsClimbersMode = "leeches";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-vol-30").addEventListener("click", () => {
+        insightsVolRange = "30";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-vol-all").addEventListener("click", () => {
+        insightsVolRange = "all";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-wrap-this").addEventListener("click", () => {
+        insightsWrapWeek = "this";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-wrap-last").addEventListener("click", () => {
+        insightsWrapWeek = "last";
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("ins-exam-date").addEventListener("change", (ev) => {
+        const val = typeof ev.target?.value === "string" ? ev.target.value.trim() : "";
+        settings = { ...settings, examDate: /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "" };
+        saveSettings(settings);
+        scheduleAutoSync();
+        renderInsightsLab(loadAllCourseProgress(), Date.now());
+      });
+      document.getElementById("prog-insights-card").addEventListener("click", (ev) => {
+        const openBtn = ev.target?.closest?.("[data-open-course][data-open-card]");
+        if (openBtn) {
+          const cid = openBtn.getAttribute("data-open-course");
+          const cardId = Number(openBtn.getAttribute("data-open-card"));
+          if (cid && Number.isInteger(cardId)) {
+            openCardInCourse(cid, cardId);
+          }
+          return;
+        }
+        const filterBtn = ev.target?.closest?.("[data-filter-course][data-filter-section]");
+        if (filterBtn) {
+          const cid = filterBtn.getAttribute("data-filter-course");
+          const sec = filterBtn.getAttribute("data-filter-section");
+          if (cid && sec) {
+            launchFilteredSection(cid, sec);
+          }
+          return;
+        }
+        const matrixBtn = ev.target?.closest?.("[data-matrix-course]");
+        if (matrixBtn) {
+          const cid = matrixBtn.getAttribute("data-matrix-course");
+          if (cid && COURSES[cid]) {
+            insightsMatrixCourse = cid;
+            renderInsightsLab(loadAllCourseProgress(), Date.now());
+          }
+          return;
+        }
+        const targetBtn = ev.target?.closest?.("[data-target-score]");
+        if (targetBtn) {
+          const val = Number(targetBtn.getAttribute("data-target-score"));
+          if ([75, 80, 85, 90].includes(val)) {
+            settings = { ...settings, targetScore: val };
+            saveSettings(settings);
+            scheduleAutoSync();
+            renderInsightsLab(loadAllCourseProgress(), Date.now());
+          }
+        }
+      });
+
       document.getElementById("btn-dismiss-banner").addEventListener("click", () => {
         document.getElementById("status-banner").classList.add("hidden");
       });
 
       document.getElementById("btn-next").addEventListener("click", () => {
         stopDictation();
+        stopTts();
+        const picked = pickNextStudyCard(settings.courseId, progress, currentCardId);
+        openCard(picked.card.id, { isRelearnSurface: picked.isRelearnSurface });
+      });
+
+      document.getElementById("answer-box").addEventListener("input", () => {
+        usedTypingForCard = true;
+      });
+
+      document.getElementById("btn-tts").addEventListener("click", () => {
+        if (ttsSpeaking) {
+          stopTts();
+        } else {
+          speakCardFront();
+        }
+      });
+
+      document.getElementById("chk-tts-auto").addEventListener("change", (ev) => {
+        const enabled = Boolean(ev.target?.checked);
+        settings = { ...settings, ttsAutoRead: enabled };
+        saveSettings(settings);
+        if (!enabled) {
+          stopTts();
+        }
+      });
+
+      // Filter & Cram Bar Events
+      document.getElementById("btn-toggle-filters").addEventListener("click", () => {
+        studyFilterBodyOpen = !studyFilterBodyOpen;
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-section").addEventListener("change", (ev) => {
+        studyFilters.section = ev.target?.value || "all";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-type-all").addEventListener("click", () => {
+        studyFilters.type = "all";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-type-proof").addEventListener("click", () => {
+        studyFilters.type = "proof";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-type-nonproof").addEventListener("click", () => {
+        studyFilters.type = "nonproof";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-focus-all").addEventListener("click", () => {
+        studyFilters.focus = "all";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-focus-weak").addEventListener("click", () => {
+        studyFilters.focus = "weak";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-focus-missed").addEventListener("click", () => {
+        studyFilters.focus = "missed";
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-cram-mode").addEventListener("change", (ev) => {
+        studyFilters.cramMode = Boolean(ev.target?.checked);
+        renderStudyFilterBar();
+      });
+      document.getElementById("filter-override-lock").addEventListener("change", (ev) => {
+        studyFilters.overrideLock = Boolean(ev.target?.checked);
+        renderStudyFilterBar();
+      });
+      document.getElementById("btn-clear-filters").addEventListener("click", () => {
+        resetStudyFilters();
+      });
+
+      // Scratchpad Events
+      document.getElementById("btn-scratchpad").addEventListener("click", () => toggleScratchpad());
+      document.getElementById("btn-pad-pen").addEventListener("click", () => {
+        padMode = "pen";
+        updateScratchpadUi();
+      });
+      document.getElementById("btn-pad-eraser").addEventListener("click", () => {
+        padMode = "eraser";
+        updateScratchpadUi();
+      });
+      document.getElementById("btn-pad-col-white").addEventListener("click", () => {
+        padMode = "pen";
+        padColor = "#f8fafc";
+        updateScratchpadUi();
+      });
+      document.getElementById("btn-pad-col-sky").addEventListener("click", () => {
+        padMode = "pen";
+        padColor = "#38bdf8";
+        updateScratchpadUi();
+      });
+      document.getElementById("btn-pad-col-amber").addEventListener("click", () => {
+        padMode = "pen";
+        padColor = "#fbbf24";
+        updateScratchpadUi();
+      });
+      document.getElementById("btn-pad-undo").addEventListener("click", undoScratchpadStroke);
+      document.getElementById("btn-pad-clear").addEventListener("click", clearScratchpad);
+
+      const padCanvas = document.getElementById("scratchpad-canvas");
+      if (padCanvas) {
+        const getPadCoords = (ev) => {
+          const r = padCanvas.getBoundingClientRect();
+          return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+        };
+        padCanvas.addEventListener("pointerdown", (ev) => {
+          if (document.getElementById("chk-pad-spen")?.checked && ev.pointerType !== "pen") {
+            return;
+          }
+          if (ev.pointerType === "mouse" && ev.button !== 0) return;
+          ev.preventDefault();
+          try {
+            padCanvas.setPointerCapture(ev.pointerId);
+          } catch {
+            // Ignore pointer capture errors
+          }
+          const pt = getPadCoords(ev);
+          padActiveStroke = {
+            pointerId: ev.pointerId,
+            mode: padMode,
+            color: padColor,
+            width: padMode === "eraser" ? 18 : 2.4,
+            points: [pt]
+          };
+          redrawScratchpad();
+        });
+        padCanvas.addEventListener("pointermove", (ev) => {
+          if (!padActiveStroke || padActiveStroke.pointerId !== ev.pointerId) return;
+          ev.preventDefault();
+          const pt = getPadCoords(ev);
+          padActiveStroke.points.push(pt);
+          redrawScratchpad();
+        });
+        const finishPadStroke = (ev) => {
+          if (!padActiveStroke || padActiveStroke.pointerId !== ev.pointerId) return;
+          padStrokes.push(padActiveStroke);
+          padActiveStroke = null;
+          redrawScratchpad();
+        };
+        padCanvas.addEventListener("pointerup", finishPadStroke);
+        padCanvas.addEventListener("pointercancel", finishPadStroke);
+      }
+
+      window.addEventListener("resize", () => {
+        const panel = document.getElementById("scratchpad-panel");
+        if (panel && !panel.classList.contains("hidden")) {
+          resizeScratchpadCanvas();
+        }
+      });
+
+      // Step-by-Step Proof Reveal Events
+      document.getElementById("btn-step-mode").addEventListener("click", () => {
+        refStepMode = !refStepMode;
+        if (refStepMode) {
+          refStepsRevealed = 0;
+        }
         const cards = getCourse(settings.courseId).cards;
-        const picked = pickNextWeightedCard(cards, progress, currentCardId);
-        openCard(picked.card.id);
+        const card = cards.find((c) => c.id === currentCardId) || cards[0];
+        renderRefPointsAndSteps(card);
+        renderMathInEl(document.getElementById("ref-panel"));
+      });
+      document.getElementById("btn-reveal-next-step").addEventListener("click", revealNextRefStep);
+      document.getElementById("btn-reveal-all-steps").addEventListener("click", revealAllRefSteps);
+
+      // Peek Modal Events
+      document.getElementById("btn-open-peek-search").addEventListener("click", () => openPeekModal());
+      const handlePeekChipClick = (ev) => {
+        const btn = ev.target?.closest?.("[data-peek-course][data-peek-card]");
+        if (!btn) return;
+        const cid = btn.getAttribute("data-peek-course");
+        const idNum = Number(btn.getAttribute("data-peek-card"));
+        if (cid && Number.isInteger(idNum)) {
+          openPeekModal(cid, idNum);
+        }
+      };
+      document.getElementById("ref-peek-chips").addEventListener("click", handlePeekChipClick);
+      document.getElementById("hint-peek-bar").addEventListener("click", handlePeekChipClick);
+      document.getElementById("peek-search-results").addEventListener("click", (ev) => {
+        const btn = ev.target?.closest?.("[data-peek-course][data-peek-card]");
+        if (!btn) return;
+        const cid = btn.getAttribute("data-peek-course");
+        const idNum = Number(btn.getAttribute("data-peek-card"));
+        const item = getPeekIndex().byCourseCard.get(`${cid}:${idNum}`);
+        if (item) {
+          renderPeekModalBody(item);
+        }
+      });
+      document.getElementById("peek-search-input").addEventListener("input", (ev) => {
+        renderPeekSearchResults(ev.target?.value || "");
+      });
+      document.getElementById("btn-peek-close").addEventListener("click", closePeekModal);
+      document.getElementById("peek-modal").addEventListener("click", (ev) => {
+        if (ev.target && ev.target.id === "peek-modal") {
+          closePeekModal();
+        }
+      });
+      document.getElementById("btn-peek-jump").addEventListener("click", () => {
+        if (!currentPeekCard) return;
+        const { courseId: cid, cardId } = currentPeekCard;
+        closePeekModal();
+        openCardInCourse(cid, cardId);
+      });
+
+      // Global Keyboard Shortcuts (Esc, Ctrl/Cmd+Z Undo, W Scratchpad, N Next Proof Step)
+      document.addEventListener("keydown", (ev) => {
+        const peekModal = document.getElementById("peek-modal");
+        if (ev.key === "Escape" && peekModal && !peekModal.classList.contains("hidden")) {
+          closePeekModal();
+          return;
+        }
+        const tag = (ev.target?.tagName || "").toLowerCase();
+        const isEditable = tag === "input" || tag === "textarea" || tag === "select" || Boolean(ev.target?.isContentEditable);
+        if (isEditable) return;
+
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "z") {
+          if (lastGradeUndoSnapshot) {
+            ev.preventDefault();
+            undoLastGrade();
+          }
+          return;
+        }
+
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        const studyVisible = !document.getElementById("view-study").classList.contains("hidden");
+        const peekOpen = peekModal && !peekModal.classList.contains("hidden");
+        const offlineModal = document.getElementById("offline-fallback-modal");
+        const offlineOpen = offlineModal && !offlineModal.classList.contains("hidden");
+        if (!studyVisible || peekOpen || offlineOpen) return;
+
+        const keyLower = ev.key.toLowerCase();
+        if (keyLower === "w") {
+          ev.preventDefault();
+          toggleScratchpad();
+        } else if (keyLower === "n") {
+          const refPanel = document.getElementById("ref-panel");
+          if (refPanel && !refPanel.classList.contains("hidden") && refStepMode) {
+            ev.preventDefault();
+            revealNextRefStep();
+          }
+        }
       });
 
       document.getElementById("btn-mic").addEventListener("click", () => {
@@ -11729,6 +14453,10 @@
         const reqCourseId = settings.courseId;
         const reqSettings = { ...settings };
         const reqHintsUsed = currentCardHints.length;
+        const reqIsCram = Boolean(studyFilters.cramMode);
+        const reqInputMode = usedVoiceForCard && usedTypingForCard
+          ? "mixed"
+          : (usedVoiceForCard ? "voice" : "typed");
         const reqResetEpoch = courseResetEpochs[reqCourseId] || 0;
         const reqDurationMs = Math.max(0, Math.min(MAX_CARD_DURATION_MS, Date.now() - cardOpenedAtMs));
         cardOpenedAtMs = Date.now();
@@ -11793,62 +14521,108 @@
           let updatedBase;
           let prevBase;
           let newlyUnlocked = [];
-          if (settings.courseId === reqCourseId) {
-            prevBase = computeBaseRating(progress[reqCardId]?.scores);
-            const wasLockedSet = new Set(
-              cards.filter((c) => isCardLocked(reqCourseId, c.id, progress)).map((c) => c.id)
-            );
-            if (!progress[reqCardId]) progress[reqCardId] = emptyCardProgress();
-            if (!Array.isArray(progress[reqCardId].scoreEvents)) progress[reqCardId].scoreEvents = [];
-            progress[reqCardId].scores.push(res.total);
-            progress[reqCardId].scoreEvents.push({ ts: reviewedAt, score: res.total });
-            progress[reqCardId].lastReviewedAt = reviewedAt;
-            saveProgress(reqCourseId, progress);
-            updatedBase = computeBaseRating(progress[reqCardId].scores);
-            if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
-              newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, progress));
-            }
-          } else {
-            const otherProgress = loadProgress(reqCourseId);
-            prevBase = computeBaseRating(otherProgress[reqCardId]?.scores);
-            const wasLockedSet = new Set(
-              cards.filter((c) => isCardLocked(reqCourseId, c.id, otherProgress)).map((c) => c.id)
-            );
-            if (!otherProgress[reqCardId]) otherProgress[reqCardId] = emptyCardProgress();
-            if (!Array.isArray(otherProgress[reqCardId].scoreEvents)) otherProgress[reqCardId].scoreEvents = [];
-            otherProgress[reqCardId].scores.push(res.total);
-            otherProgress[reqCardId].scoreEvents.push({ ts: reviewedAt, score: res.total });
-            otherProgress[reqCardId].lastReviewedAt = reviewedAt;
-            saveProgress(reqCourseId, otherProgress);
-            updatedBase = computeBaseRating(otherProgress[reqCardId].scores);
-            if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
-              newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, otherProgress));
-            }
-          }
 
-          const allStoresAfter = loadAllCourseProgress();
-          const overallAfter = computeOverallScore(allStoresAfter);
-          analytics.reviewLog.push({
-            ts: reviewedAt,
-            courseId: reqCourseId,
-            cardId: reqCardId,
-            score: res.total,
-            durationMs: reqDurationMs
-          });
-          appendScorePoint({
-            ts: reviewedAt,
-            score: overallAfter,
-            kind: "review",
-            courseId: reqCourseId,
-            cardId: reqCardId,
-            grade: res.total
-          });
-          analytics.dailySnapshots[getLocalDateKey(reviewedAt)] = overallAfter;
-          syncBathMikeWeek(allStoresAfter, reviewedAt);
-          saveAnalytics(analytics);
-          scheduleAutoSync();
-          if (!document.getElementById("view-progress").classList.contains("hidden")) {
-            renderProgress();
+          if (reqIsCram) {
+            const curStore = settings.courseId === reqCourseId ? progress : loadProgress(reqCourseId);
+            updatedBase = computeBaseRating(curStore[reqCardId]?.scores);
+          } else {
+            const preStore = settings.courseId === reqCourseId ? progress : loadProgress(reqCourseId);
+            const undoSnap = {
+              courseId: reqCourseId,
+              cardId: reqCardId,
+              cardFront: card.front,
+              answerText,
+              prevCardProg: preStore[reqCardId] ? JSON.parse(JSON.stringify(preStore[reqCardId])) : null,
+              prevAnalytics: JSON.parse(JSON.stringify(analytics)),
+              prevRelearnQueue: JSON.parse(JSON.stringify(relearnQueue)),
+              prevSessionRelearnCounts: { ...sessionRelearnCounts },
+              grade: res.total
+            };
+
+            if (settings.courseId === reqCourseId) {
+              prevBase = computeBaseRating(progress[reqCardId]?.scores);
+              const wasLockedSet = new Set(
+                cards.filter((c) => isCardLocked(reqCourseId, c.id, progress)).map((c) => c.id)
+              );
+              if (!progress[reqCardId]) progress[reqCardId] = emptyCardProgress();
+              if (!Array.isArray(progress[reqCardId].scoreEvents)) progress[reqCardId].scoreEvents = [];
+              progress[reqCardId].scores.push(res.total);
+              progress[reqCardId].scoreEvents.push({ ts: reviewedAt, score: res.total });
+              progress[reqCardId].lastReviewedAt = reviewedAt;
+              saveProgress(reqCourseId, progress);
+              updatedBase = computeBaseRating(progress[reqCardId].scores);
+              if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
+                newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, progress));
+              }
+            } else {
+              const otherProgress = loadProgress(reqCourseId);
+              prevBase = computeBaseRating(otherProgress[reqCardId]?.scores);
+              const wasLockedSet = new Set(
+                cards.filter((c) => isCardLocked(reqCourseId, c.id, otherProgress)).map((c) => c.id)
+              );
+              if (!otherProgress[reqCardId]) otherProgress[reqCardId] = emptyCardProgress();
+              if (!Array.isArray(otherProgress[reqCardId].scoreEvents)) otherProgress[reqCardId].scoreEvents = [];
+              otherProgress[reqCardId].scores.push(res.total);
+              otherProgress[reqCardId].scoreEvents.push({ ts: reviewedAt, score: res.total });
+              otherProgress[reqCardId].lastReviewedAt = reviewedAt;
+              saveProgress(reqCourseId, otherProgress);
+              updatedBase = computeBaseRating(otherProgress[reqCardId].scores);
+              if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
+                newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, otherProgress));
+              }
+            }
+
+            const allStoresAfter = loadAllCourseProgress();
+            const overallAfter = computeOverallScore(allStoresAfter);
+            analytics.reviewLog.push({
+              ts: reviewedAt,
+              courseId: reqCourseId,
+              cardId: reqCardId,
+              score: res.total,
+              durationMs: reqDurationMs,
+              hintsUsed: reqHintsUsed,
+              rawScore: res.rawTotal,
+              inputMode: reqInputMode
+            });
+            appendScorePoint({
+              ts: reviewedAt,
+              score: overallAfter,
+              kind: "review",
+              courseId: reqCourseId,
+              cardId: reqCardId,
+              grade: res.total
+            });
+            analytics.dailySnapshots[getLocalDateKey(reviewedAt)] = overallAfter;
+            syncBathMikeWeek(allStoresAfter, reviewedAt);
+            saveAnalytics(analytics);
+            scheduleAutoSync();
+
+            // Feature 2: Same-Session Retry Queue update
+            for (const item of relearnQueue) {
+              if (item.courseId === reqCourseId && item.cardId !== reqCardId) {
+                item.dueAfter -= 1;
+              }
+            }
+            if (res.total < 50) {
+              const rKey = `${reqCourseId}:${reqCardId}`;
+              const prevCount = sessionRelearnCounts[rKey] || 0;
+              const alreadyQueued = relearnQueue.some((item) => item.courseId === reqCourseId && item.cardId === reqCardId);
+              if (prevCount < 2 && !alreadyQueued) {
+                relearnQueue.push({
+                  courseId: reqCourseId,
+                  cardId: reqCardId,
+                  dueAfter: 3,
+                  retriesDone: prevCount + 1
+                });
+                sessionRelearnCounts[rKey] = prevCount + 1;
+              }
+            }
+
+            lastGradeUndoSnapshot = undoSnap;
+
+            if (!document.getElementById("view-progress").classList.contains("hidden")) {
+              renderProgress();
+            }
           }
 
           if (settings.courseId === reqCourseId && currentCardId === reqCardId && reqSeq === activeGradeSeq) {
@@ -11876,11 +14650,19 @@
               ? `<div class="text-xs text-amber-300 mt-0.5">Hint penalty: ${res.rawTotal.toFixed(1)} × ${res.hintMultiplier.toFixed(2)} (${res.hintsUsed} ${res.hintsUsed === 1 ? "hint" : "hints"})</div>`
               : "";
             const qNotesTotal = (patchNotesDb.questionNotes || []).length;
+            const cramOrUndoHtml = reqIsCram
+              ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[11px] font-semibold">Cram Mode — Score not saved</span>`
+              : (lastGradeUndoSnapshot && lastGradeUndoSnapshot.courseId === reqCourseId && lastGradeUndoSnapshot.cardId === reqCardId
+                ? `<button id="btn-undo-grade" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-semibold text-rose-200 transition">↩ Undo Grade</button>`
+                : "");
 
             panel.innerHTML = `
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-400">${escapeHtml(res.engine)}</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">${escapeHtml(res.engine)}</span>
+                    ${cramOrUndoHtml}
+                  </div>
                   <div class="text-xs text-slate-400 mt-0.5">
                     Core: <strong class="text-slate-200">${res.coreScore.toFixed(1)}/90</strong> • Precision: <strong class="text-amber-300">${res.precision.toFixed(1)}/10</strong>
                   </div>
@@ -11925,6 +14707,11 @@
               </div>
             `;
             renderMathInEl(panel.querySelector(".rubric-breakdown"));
+
+            const undoBtn = document.getElementById("btn-undo-grade");
+            if (undoBtn) {
+              undoBtn.addEventListener("click", undoLastGrade);
+            }
 
             const saveQNoteBtn = document.getElementById("btn-save-q-patch-note");
             if (saveQNoteBtn) {
@@ -12022,13 +14809,24 @@
 
         if (switchedCourse) {
           stopDictation();
+          stopTts();
+          usedVoiceForCard = false;
+          usedTypingForCard = false;
+          currentCardIsRelearn = false;
+          refStepsRevealed = 0;
+          clearScratchpad();
+          if (!document.getElementById("chk-pad-keep-ref")?.checked) {
+            toggleScratchpad(false);
+          }
           resetCardHints();
           activeGradeSeq += 1;
           resetGradeButton();
           progress = loadProgress(settings.courseId);
-          const switchedCards = getCourse(settings.courseId).cards;
-          const picked = pickNextWeightedCard(switchedCards, progress, null);
-          currentCardId = picked?.card?.id ?? (switchedCards[0]?.id ?? 1);
+          studyFilters.section = "all";
+          populateSectionFilter(settings.courseId);
+          const picked = pickNextStudyCard(settings.courseId, progress, null);
+          currentCardId = picked?.card?.id ?? (getCourse(settings.courseId).cards[0]?.id ?? 1);
+          currentCardIsRelearn = Boolean(picked?.isRelearnSurface);
           cardOpenedAtMs = Date.now();
           document.getElementById("all58-search").value = "";
           document.getElementById("answer-box").value = "";
@@ -12106,6 +14904,7 @@
             analytics = mergeAnalytics(analytics, parsed.analytics);
           }
           syncDailySnapshots(loadAllCourseProgress(), Date.now(), "import");
+          lastGradeUndoSnapshot = null;
           scheduleAutoSync();
           document.getElementById("grade-panel").classList.add("hidden");
           renderStudy();
@@ -12127,6 +14926,17 @@
       });
       document.getElementById("btn-reset-yes").addEventListener("click", () => {
         stopDictation();
+        stopTts();
+        usedVoiceForCard = false;
+        usedTypingForCard = false;
+        currentCardIsRelearn = false;
+        refStepsRevealed = 0;
+        clearScratchpad();
+        lastGradeUndoSnapshot = null;
+        relearnQueue = relearnQueue.filter((item) => item.courseId !== settings.courseId);
+        for (const k of Object.keys(sessionRelearnCounts)) {
+          if (k.startsWith(`${settings.courseId}:`)) delete sessionRelearnCounts[k];
+        }
         resetCardHints();
         activeGradeSeq += 1;
         resetGradeButton();
@@ -12143,8 +14953,9 @@
         analytics.reviewLog = analytics.reviewLog.filter((e) => e.courseId !== settings.courseId);
         syncDailySnapshots(loadAllCourseProgress(), resetTs, "reset");
         scheduleAutoSync();
-        const pickedAfterReset = pickNextWeightedCard(cards, progress, null);
+        const pickedAfterReset = pickNextStudyCard(settings.courseId, progress, null);
         currentCardId = pickedAfterReset?.card?.id ?? (cards[0]?.id ?? 1);
+        currentCardIsRelearn = Boolean(pickedAfterReset?.isRelearnSurface);
         cardOpenedAtMs = Date.now();
         document.getElementById("answer-box").value = "";
         document.getElementById("grade-panel").classList.add("hidden");
@@ -12354,10 +15165,12 @@
     function initApp() {
       try {
         registerServiceWorker();
+        buildCardPeekIndex();
+        populateSectionFilter(settings.courseId);
         wireEvents();
-        const cards = getCourse(settings.courseId).cards;
-        const picked = pickNextWeightedCard(cards, progress, null);
+        const picked = pickNextStudyCard(settings.courseId, progress, null);
         currentCardId = picked?.card?.id ?? 1;
+        currentCardIsRelearn = Boolean(picked?.isRelearnSurface);
         cardOpenedAtMs = Date.now();
         syncDailySnapshots(loadAllCourseProgress(), Date.now());
         renderStudy();
