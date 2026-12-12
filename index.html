@@ -7714,11 +7714,18 @@
         if (!cur) {
           mergedWeeks[weekKey] = { ...inc };
         } else {
-          const startScore = Math.min(cur.startScore, inc.startScore);
-          const peakScore = Math.max(startScore, cur.peakScore, inc.peakScore);
           const completedAt = (cur.completedAt !== null && inc.completedAt !== null)
             ? Math.min(cur.completedAt, inc.completedAt)
             : (cur.completedAt !== null ? cur.completedAt : inc.completedAt);
+          let startScore;
+          if (cur.completedAt !== null && inc.completedAt === null) {
+            startScore = cur.startScore;
+          } else if (inc.completedAt !== null && cur.completedAt === null) {
+            startScore = inc.startScore;
+          } else {
+            startScore = Math.min(cur.startScore, inc.startScore);
+          }
+          const peakScore = Math.max(startScore, cur.peakScore, inc.peakScore);
           mergedWeeks[weekKey] = {
             weekStartKey: weekKey,
             mikeId: cur.mikeId || inc.mikeId || getMikeForWeekKey(weekKey).id,
@@ -7943,7 +7950,7 @@
       const clean = sanitizePatchNotesDb(db);
       return {
         exportedAt: new Date().toISOString(),
-        appVersion: "1.6",
+        appVersion: "1.6.1",
         counts: {
           questionNotes: clean.questionNotes.length,
           generalNotes: clean.generalNotes.length
@@ -8041,6 +8048,225 @@
       return { scores, lastReviewedAt, scoreEvents: mergedEvents };
     }
 
+    function backfillCardScoreEvents(allStores, analyticsObj, courseResets = {}) {
+      const healedStores = {};
+      const changedCourseIds = [];
+      const reviewLog = Array.isArray(analyticsObj?.reviewLog) ? analyticsObj.reviewLog : [];
+
+      const logsByCard = new Map();
+      for (const entry of reviewLog) {
+        if (!entry || typeof entry !== "object") continue;
+        const cid = entry.courseId;
+        const cardId = Number(entry.cardId);
+        const ts = Number(entry.ts);
+        const score = Number(entry.score);
+        if (!COURSES[cid] || !Number.isInteger(cardId) || cardId <= 0) continue;
+        if (!Number.isFinite(ts) || ts < 0 || !Number.isFinite(score) || score < 0 || score > 100) continue;
+        const key = `${cid}|${cardId}`;
+        let list = logsByCard.get(key);
+        if (!list) {
+          list = [];
+          logsByCard.set(key, list);
+        }
+        list.push({ ts, score });
+      }
+      for (const list of logsByCard.values()) {
+        list.sort((a, b) => a.ts - b.ts);
+      }
+
+      for (const cid of COURSE_ORDER) {
+        const cards = getCourse(cid).cards;
+        const rawStore = allStores?.[cid] || {};
+        const resetTs = (courseResets && typeof courseResets[cid] === "number" && Number.isFinite(courseResets[cid]) && courseResets[cid] > 0)
+          ? courseResets[cid]
+          : 0;
+        const outStore = {};
+        let courseChanged = false;
+
+        for (const c of cards) {
+          const origRaw = rawStore[c.id];
+          const cardProg = filterCardByReset(origRaw, resetTs);
+          let scoreEvents = cardProg.scoreEvents.slice();
+          const scores = cardProg.scores.slice();
+          const origEventLen = Array.isArray(origRaw?.scoreEvents) ? origRaw.scoreEvents.length : 0;
+
+          if (scores.length > scoreEvents.length) {
+            const unmatchedPrefixCount = scores.length - scoreEvents.length;
+            const prefixScores = scores.slice(0, unmatchedPrefixCount);
+            const cardLogs = (logsByCard.get(`${cid}|${c.id}`) || []).filter((e) => e.ts >= resetTs);
+
+            const usedLogIdx = new Set();
+            for (const ev of scoreEvents) {
+              for (let j = 0; j < cardLogs.length; j++) {
+                if (usedLogIdx.has(j)) continue;
+                if (cardLogs[j].ts === ev.ts && Math.abs(cardLogs[j].score - ev.score) <= 0.05) {
+                  usedLogIdx.add(j);
+                  break;
+                }
+              }
+            }
+
+            const recovered = [];
+            const earliestExistingTs = scoreEvents.length > 0 ? scoreEvents[0].ts : Infinity;
+            let searchEnd = cardLogs.length - 1;
+
+            for (let i = prefixScores.length - 1; i >= 0; i--) {
+              const targetScore = prefixScores[i];
+              let matchedIdx = -1;
+              for (let j = searchEnd; j >= 0; j--) {
+                if (usedLogIdx.has(j)) continue;
+                const logEntry = cardLogs[j];
+                if (logEntry.ts > earliestExistingTs) continue;
+                if (Math.abs(logEntry.score - targetScore) <= 0.05) {
+                  matchedIdx = j;
+                  break;
+                }
+              }
+              if (matchedIdx >= 0) {
+                usedLogIdx.add(matchedIdx);
+                recovered.push({ ts: cardLogs[matchedIdx].ts, score: targetScore });
+                searchEnd = matchedIdx - 1;
+              } else {
+                break;
+              }
+            }
+
+            if (recovered.length > 0) {
+              recovered.sort((a, b) => a.ts - b.ts);
+              scoreEvents = [...recovered, ...scoreEvents].sort((a, b) => a.ts - b.ts);
+            } else if (
+              scores.length === 1 &&
+              scoreEvents.length === 0 &&
+              typeof cardProg.lastReviewedAt === "number" &&
+              Number.isFinite(cardProg.lastReviewedAt) &&
+              cardProg.lastReviewedAt >= resetTs
+            ) {
+              scoreEvents = [{ ts: cardProg.lastReviewedAt, score: scores[0] }];
+            }
+          }
+
+          if (scoreEvents.length > origEventLen || (resetTs > 0 && origRaw && (origRaw.scores?.length || 0) !== scores.length)) {
+            courseChanged = true;
+          }
+
+          outStore[c.id] = {
+            scores,
+            lastReviewedAt: cardProg.lastReviewedAt,
+            scoreEvents
+          };
+        }
+
+        healedStores[cid] = outStore;
+        if (courseChanged) {
+          changedCourseIds.push(cid);
+        }
+      }
+
+      return { healedStores, changedCourseIds };
+    }
+
+    function computeOverallFromCourseSums(courseBaseSum) {
+      let weightedSum = 0;
+      let weightTotal = 0;
+      for (const cid of COURSE_ORDER) {
+        const w = COURSE_WEIGHTS[cid] || 1;
+        const count = getCourse(cid).cards.length;
+        const avg = count > 0 ? courseBaseSum[cid] / count : SEED_VALUE;
+        weightedSum += w * avg;
+        weightTotal += w;
+      }
+      const score = weightTotal > 0 ? weightedSum / weightTotal : SEED_VALUE;
+      return Math.max(0, Math.min(100, Math.round(score * 1000) / 1000));
+    }
+
+    function rebuildScoreHistoryFromEvents(allStores, analyticsObj, courseResets = {}, nowMs = Date.now()) {
+      const simScores = {};
+      const courseBaseSum = {};
+      const events = [];
+
+      for (const cid of COURSE_ORDER) {
+        const cards = getCourse(cid).cards;
+        const resetTs = (courseResets && typeof courseResets[cid] === "number" && Number.isFinite(courseResets[cid]) && courseResets[cid] > 0)
+          ? courseResets[cid]
+          : 0;
+        simScores[cid] = {};
+        let baseSum = 0;
+
+        for (const c of cards) {
+          const cardProg = filterCardByReset(allStores?.[cid]?.[c.id], resetTs);
+          const evList = cardProg.scoreEvents.length > cardProg.scores.length
+            ? cardProg.scoreEvents.slice(-cardProg.scores.length)
+            : cardProg.scoreEvents;
+          const legacyCount = Math.max(0, cardProg.scores.length - evList.length);
+          const legacyPrefix = cardProg.scores.slice(0, legacyCount);
+          simScores[cid][c.id] = legacyPrefix;
+          baseSum += computeBaseRating(legacyPrefix);
+
+          for (const ev of evList) {
+            events.push({
+              ts: ev.ts,
+              courseId: cid,
+              cardId: c.id,
+              score: ev.score
+            });
+          }
+        }
+        courseBaseSum[cid] = baseSum;
+      }
+
+      const baselineScore = computeOverallFromCourseSums(courseBaseSum);
+
+      events.sort((a, b) =>
+        (a.ts - b.ts) ||
+        a.courseId.localeCompare(b.courseId) ||
+        (a.cardId - b.cardId) ||
+        (a.score - b.score)
+      );
+
+      const rebuiltHistory = [];
+      if (events.length > 0) {
+        rebuiltHistory.push({
+          ts: Math.max(0, events[0].ts - 1000),
+          score: baselineScore,
+          kind: "snapshot"
+        });
+        for (const ev of events) {
+          const arr = simScores[ev.courseId][ev.cardId];
+          const oldR = computeBaseRating(arr);
+          arr.push(ev.score);
+          const newR = computeBaseRating(arr);
+          courseBaseSum[ev.courseId] += (newR - oldR);
+          const nextOverall = computeOverallFromCourseSums(courseBaseSum);
+          rebuiltHistory.push({
+            ts: ev.ts,
+            score: nextOverall,
+            kind: "review",
+            courseId: ev.courseId,
+            cardId: ev.cardId,
+            grade: ev.score
+          });
+        }
+      } else {
+        rebuiltHistory.push({
+          ts: nowMs,
+          score: baselineScore,
+          kind: "snapshot"
+        });
+      }
+
+      const rebuiltSnaps = {};
+      for (const p of rebuiltHistory) {
+        rebuiltSnaps[getLocalDateKey(p.ts)] = p.score;
+      }
+      rebuiltSnaps[getLocalDateKey(nowMs)] = computeOverallFromCourseSums(courseBaseSum);
+
+      if (analyticsObj && typeof analyticsObj === "object") {
+        analyticsObj.scoreHistory = rebuiltHistory;
+        analyticsObj.dailySnapshots = rebuiltSnaps;
+      }
+      return rebuiltHistory;
+    }
+
     function mergeAllCoursesAndAnalytics(localPayload, remotePayload) {
       const localResets = localPayload?.courseResets || {};
       const remoteResets = remotePayload?.courseResets || {};
@@ -8056,10 +8282,22 @@
           : 0;
         const resetTs = Math.max(lReset, rReset);
         if (resetTs > 0) mergedResets[cid] = resetTs;
+      }
 
+      const mergedAnalyticsRaw = mergeAnalytics(localPayload?.analytics, remotePayload?.analytics);
+      mergedAnalyticsRaw.reviewLog = mergedAnalyticsRaw.reviewLog.filter(
+        (e) => !(e.courseId && e.ts < (mergedResets[e.courseId] || 0))
+      );
+
+      // Backfill missing scoreEvents on both sides before card merge so legacy vs backfilled scores never duplicate
+      const locBackfilled = backfillCardScoreEvents(localPayload?.courses || {}, mergedAnalyticsRaw, mergedResets).healedStores;
+      const remBackfilled = backfillCardScoreEvents(remotePayload?.courses || {}, mergedAnalyticsRaw, mergedResets).healedStores;
+
+      for (const cid of COURSE_ORDER) {
+        const resetTs = mergedResets[cid] || 0;
         const cards = getCourse(cid).cards;
-        const locStore = localPayload?.courses?.[cid] || {};
-        const remStore = remotePayload?.courses?.[cid] || {};
+        const locStore = locBackfilled[cid] || {};
+        const remStore = remBackfilled[cid] || {};
         const outStore = {};
         for (const c of cards) {
           outStore[c.id] = mergeCardProgress(locStore[c.id], remStore[c.id], resetTs);
@@ -8067,34 +8305,17 @@
         mergedCourses[cid] = outStore;
       }
 
-      const mergedAnalyticsRaw = mergeAnalytics(localPayload?.analytics, remotePayload?.analytics);
-      mergedAnalyticsRaw.reviewLog = mergedAnalyticsRaw.reviewLog.filter(
-        (e) => !(e.courseId && e.ts < (mergedResets[e.courseId] || 0))
-      );
-      mergedAnalyticsRaw.scoreHistory = mergedAnalyticsRaw.scoreHistory.filter(
-        (p) => !(p.kind === "review" && p.courseId && p.ts < (mergedResets[p.courseId] || 0))
-      );
+      const { healedStores } = backfillCardScoreEvents(mergedCourses, mergedAnalyticsRaw, mergedResets);
+      const nowMs = Date.now();
+      rebuildScoreHistoryFromEvents(healedStores, mergedAnalyticsRaw, mergedResets, nowMs);
+      syncBathMikeWeek(healedStores, nowMs, { reheal: true }, mergedAnalyticsRaw);
 
       return {
         courseResets: mergedResets,
-        courses: mergedCourses,
+        courses: healedStores,
         analytics: mergedAnalyticsRaw,
         patchNotes: mergePatchNotesDb(localPayload?.patchNotes, remotePayload?.patchNotes)
       };
-    }
-
-    function appendScorePoint(point) {
-      const clean = sanitizeScorePoint(point);
-      if (!clean) return;
-      if (!Array.isArray(analytics.scoreHistory)) {
-        analytics.scoreHistory = [];
-      }
-      const n = analytics.scoreHistory.length;
-      const needsSort = n > 0 && analytics.scoreHistory[n - 1].ts > clean.ts;
-      analytics.scoreHistory.push(clean);
-      if (needsSort) {
-        analytics.scoreHistory.sort((a, b) => a.ts - b.ts);
-      }
     }
 
     function loadAllCourseProgress() {
@@ -8154,50 +8375,65 @@
       return Math.max(0, Math.min(100, Math.round(score * 1000) / 1000));
     }
 
-    function syncBathMikeWeek(allStores, nowMs = Date.now(), options = {}) {
+    function syncBathMikeWeek(allStores, nowMs = Date.now(), options = {}, analyticsObj = analytics) {
       const week = getCalendarWeekBounds(nowMs);
       const weekKey = getLocalDateKey(week.startMs);
       const currentScore = computeOverallScore(allStores);
-      const weekTimeMs = Array.isArray(analytics.reviewLog)
-        ? analytics.reviewLog.reduce((sum, e) => (e.ts >= week.startMs && e.ts < week.endMs ? sum + e.durationMs : sum), 0)
+      const weekTimeMs = Array.isArray(analyticsObj?.reviewLog)
+        ? analyticsObj.reviewLog.reduce((sum, e) => (e.ts >= week.startMs && e.ts < week.endMs ? sum + e.durationMs : sum), 0)
         : 0;
 
-      if (!analytics.bathMike || typeof analytics.bathMike !== "object" || Array.isArray(analytics.bathMike)) {
-        analytics.bathMike = { weeks: {} };
+      if (!analyticsObj.bathMike || typeof analyticsObj.bathMike !== "object" || Array.isArray(analyticsObj.bathMike)) {
+        analyticsObj.bathMike = { weeks: {} };
       }
-      if (!analytics.bathMike.weeks || typeof analytics.bathMike.weeks !== "object" || Array.isArray(analytics.bathMike.weeks)) {
-        analytics.bathMike.weeks = {};
+      if (!analyticsObj.bathMike.weeks || typeof analyticsObj.bathMike.weeks !== "object" || Array.isArray(analyticsObj.bathMike.weeks)) {
+        analyticsObj.bathMike.weeks = {};
       }
 
-      if (!analytics.bathMike.weeks[weekKey]) {
-        const history = Array.isArray(analytics.scoreHistory) ? analytics.scoreHistory : [];
-        let beforePt = null;
-        let afterPt = null;
-        for (const p of history) {
-          if (!p || !Number.isFinite(p.ts) || !Number.isFinite(p.score)) continue;
-          if (p.ts < week.startMs) {
-            if (!beforePt || p.ts >= beforePt.ts) beforePt = p;
-          } else {
-            if (!afterPt || p.ts < afterPt.ts) afterPt = p;
+      const history = Array.isArray(analyticsObj.scoreHistory) ? analyticsObj.scoreHistory : [];
+      let beforePt = null;
+      let firstInOrAfterPt = null;
+      const inWeekScores = [];
+      for (const p of history) {
+        if (!p || !Number.isFinite(p.ts) || !Number.isFinite(p.score)) continue;
+        if (p.ts < week.startMs) {
+          if (!beforePt || p.ts >= beforePt.ts) beforePt = p;
+        } else {
+          if (!firstInOrAfterPt || p.ts < firstInOrAfterPt.ts) firstInOrAfterPt = p;
+          if (p.ts < week.endMs) {
+            inWeekScores.push(p.score);
           }
         }
-        const startScore = beforePt ? beforePt.score : (afterPt ? afterPt.score : currentScore);
-        analytics.bathMike.weeks[weekKey] = {
+      }
+      const derivedStartScore = beforePt
+        ? beforePt.score
+        : (firstInOrAfterPt ? firstInOrAfterPt.score : currentScore);
+      const derivedPeakScore = Math.max(derivedStartScore, currentScore, ...inWeekScores);
+
+      const existed = Boolean(analyticsObj.bathMike.weeks[weekKey]);
+      if (!existed) {
+        analyticsObj.bathMike.weeks[weekKey] = {
           weekStartKey: weekKey,
           mikeId: getMikeForWeekKey(weekKey).id,
-          startScore,
-          peakScore: Math.max(startScore, currentScore),
+          startScore: derivedStartScore,
+          peakScore: derivedPeakScore,
           completedAt: null
         };
       }
 
-      const rec = analytics.bathMike.weeks[weekKey];
-      if (options.afterReset && weekTimeMs === 0 && !rec.completedAt) {
-        rec.startScore = currentScore;
-        rec.peakScore = currentScore;
+      const rec = analyticsObj.bathMike.weeks[weekKey];
+      if (!rec.completedAt) {
+        if (options.afterReset && weekTimeMs === 0) {
+          rec.startScore = currentScore;
+          rec.peakScore = currentScore;
+        } else if (!existed || options.reheal) {
+          rec.startScore = derivedStartScore;
+          rec.peakScore = derivedPeakScore;
+        } else {
+          rec.peakScore = Math.max(rec.peakScore, currentScore);
+        }
       }
 
-      rec.peakScore = Math.max(rec.peakScore, currentScore);
       const peakGain = Math.max(0, Math.round((rec.peakScore - rec.startScore) * 1000) / 1000);
       const waterPct = Math.max(0, Math.min(100, (weekTimeMs / BATH_WATER_TARGET_MS) * 100));
       const soapPct = Math.max(0, Math.min(100, (peakGain / BATH_SOAP_TARGET_GAIN) * 100));
@@ -8224,30 +8460,15 @@
     }
 
     function syncDailySnapshots(allStores, nowMs = Date.now(), eventKind = "snapshot") {
-      const todayKey = getLocalDateKey(nowMs);
-      if (!Array.isArray(analytics.scoreHistory)) {
-        analytics.scoreHistory = [];
-      }
-
-      const todayScore = computeOverallScore(allStores);
-      analytics.dailySnapshots[todayKey] = todayScore;
-
-      if (eventKind === "reset" || eventKind === "import") {
-        appendScorePoint({ ts: nowMs, score: todayScore, kind: eventKind });
-      } else if (eventKind === "snapshot") {
-        const lastPoint = analytics.scoreHistory.length > 0
-          ? analytics.scoreHistory[analytics.scoreHistory.length - 1]
-          : null;
-        if (
-          !lastPoint ||
-          getLocalDateKey(lastPoint.ts) !== todayKey ||
-          Math.abs(lastPoint.score - todayScore) >= 0.01
-        ) {
-          appendScorePoint({ ts: nowMs, score: todayScore, kind: "snapshot" });
+      const { healedStores, changedCourseIds } = backfillCardScoreEvents(allStores, analytics, syncMeta.courseResets);
+      for (const cid of changedCourseIds) {
+        saveProgress(cid, healedStores[cid]);
+        if (cid === settings.courseId && typeof progress !== "undefined") {
+          progress = healedStores[cid];
         }
       }
-
-      syncBathMikeWeek(allStores, nowMs, { afterReset: eventKind === "reset" });
+      rebuildScoreHistoryFromEvents(healedStores, analytics, syncMeta.courseResets, nowMs);
+      syncBathMikeWeek(healedStores, nowMs, { afterReset: eventKind === "reset", reheal: true });
       saveAnalytics(analytics);
     }
 
@@ -10342,7 +10563,7 @@
       saveProgress(snap.courseId, targetStore);
 
       analytics = sanitizeAnalytics(snap.prevAnalytics);
-      saveAnalytics(analytics);
+      syncDailySnapshots(loadAllCourseProgress(), Date.now(), "snapshot");
 
       relearnQueue = Array.isArray(snap.prevRelearnQueue)
         ? snap.prevRelearnQueue.filter((item) => !(item.courseId === snap.courseId && item.cardId === snap.cardId))
@@ -10804,7 +11025,7 @@
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.6",
+        appVersion: "1.6.1",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
@@ -11259,9 +11480,31 @@
         ? historyList.filter((p) => p.ts >= cutoffMs)
         : historyList.slice();
 
-      const rawBase = filteredHistory.length > 0
-        ? filteredHistory
-        : [{ ts: nowMs, score: overallScore, kind: "snapshot" }];
+      let priorPoint = null;
+      if (cutoffMs !== null) {
+        for (const p of historyList) {
+          if (p && Number.isFinite(p.ts) && p.ts < cutoffMs) {
+            if (!priorPoint || p.ts >= priorPoint.ts) priorPoint = p;
+          }
+        }
+      }
+
+      let rawBase;
+      if (cutoffMs !== null && priorPoint) {
+        if (filteredHistory.length > 0) {
+          const anchorTs = filteredHistory[0].ts <= cutoffMs ? Math.max(0, cutoffMs - 1) : cutoffMs;
+          rawBase = [{ ts: anchorTs, score: priorPoint.score, kind: "snapshot" }, ...filteredHistory];
+        } else {
+          rawBase = [
+            { ts: cutoffMs, score: priorPoint.score, kind: "snapshot" },
+            { ts: nowMs, score: overallScore, kind: "snapshot" }
+          ];
+        }
+      } else {
+        rawBase = filteredHistory.length > 0
+          ? filteredHistory
+          : [{ ts: nowMs, score: overallScore, kind: "snapshot" }];
+      }
 
       const basePoints = rawBase.map((p, idx) => ({
         ...p,
@@ -11272,7 +11515,7 @@
 
       if (basePoints.length >= 2) {
         const delta = basePoints[basePoints.length - 1].score - basePoints[0].score;
-        const sign = delta > 0 ? "+" : "";
+        const sign = delta >= 0 ? "+" : "";
         const label = progressRange === "24h"
           ? "24H"
           : progressRange === "7d"
@@ -14573,7 +14816,6 @@
             }
 
             const allStoresAfter = loadAllCourseProgress();
-            const overallAfter = computeOverallScore(allStoresAfter);
             analytics.reviewLog.push({
               ts: reviewedAt,
               courseId: reqCourseId,
@@ -14584,17 +14826,7 @@
               rawScore: res.rawTotal,
               inputMode: reqInputMode
             });
-            appendScorePoint({
-              ts: reviewedAt,
-              score: overallAfter,
-              kind: "review",
-              courseId: reqCourseId,
-              cardId: reqCardId,
-              grade: res.total
-            });
-            analytics.dailySnapshots[getLocalDateKey(reviewedAt)] = overallAfter;
-            syncBathMikeWeek(allStoresAfter, reviewedAt);
-            saveAnalytics(analytics);
+            syncDailySnapshots(allStoresAfter, reviewedAt, "review");
             scheduleAutoSync();
 
             // Feature 2: Same-Session Retry Queue update
