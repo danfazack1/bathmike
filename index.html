@@ -218,6 +218,9 @@
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-further-study" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/40 text-xs font-semibold text-violet-200 transition">
+              📚 Further Study
+            </button>
             <button id="btn-tts" type="button" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
               🔊 Read Aloud
             </button>
@@ -277,6 +280,14 @@
 
         <!-- Prerequisite Gating Banner (shown when manually viewing a locked card) -->
         <div id="card-prereq-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-200 flex flex-wrap items-center gap-1.5"></div>
+
+        <!-- Further Study Banner (shown when manually viewing a parked card) -->
+        <div id="card-further-study-banner" class="hidden rounded-2xl border border-violet-500/40 bg-violet-950/35 px-3.5 py-2.5 text-xs text-violet-200 flex flex-wrap items-center justify-between gap-2">
+          <span>📚 <strong>In Further Study</strong> — hidden from random draws until you return it to the mix</span>
+          <button id="btn-return-from-banner" type="button" class="px-2.5 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/45 text-violet-100 font-semibold transition">
+            ↩ Return to Mix
+          </button>
+        </div>
 
         <!-- Answer Input & Primary Actions -->
         <div class="space-y-2.5">
@@ -418,6 +429,22 @@
             <p class="text-xs text-slate-400">Select any card to open it immediately in Study</p>
           </div>
           <span id="all58-lock-summary" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 shrink-0"></span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-2xl p-1" role="tablist" aria-label="Card list mode">
+          <button id="all58-mode-all" type="button" role="tab" aria-selected="true" class="flex-1 px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs sm:text-sm font-semibold transition">
+            All Cards
+          </button>
+          <button id="all58-mode-further" type="button" role="tab" aria-selected="false" class="flex-1 px-3 py-1.5 rounded-xl text-slate-300 hover:bg-slate-800 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+            <span>📚 Further Study</span>
+            <span id="all58-further-count" class="px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-[10px] font-bold text-violet-200">0</span>
+          </button>
+        </div>
+        <div id="further-scope-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+          <span class="text-xs text-slate-400">Showing parked cards:</span>
+          <div class="inline-flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-0.5">
+            <button id="further-scope-course" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition">This Course</button>
+            <button id="further-scope-all" type="button" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-semibold transition">All 5 Courses</button>
+          </div>
         </div>
         <input
           id="all58-search"
@@ -7213,6 +7240,7 @@
     const ANALYTICS_KEY = "ds_flashcards_analytics_v1";
     const SYNC_META_KEY = "ds_flashcards_sync_meta_v1";
     const PATCH_NOTES_KEY = "ds_flashcards_patch_notes_v1";
+    const FURTHER_STUDY_KEY = "ds_flashcards_further_study_v1";
     const SYNC_GIST_FILENAME = "bathmike-sync-v1.json";
     const MAX_CARD_DURATION_MS = 15 * 60 * 1000; // 15 minutes cap per graded card
     const SLOTS_COUNT = 15;
@@ -7749,9 +7777,85 @@
       return `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     }
 
+    function makeReviewKey(courseId, cardId, ts) {
+      return `${courseId}|${cardId}|${ts}`;
+    }
+
+    function sanitizeDeletedReviews(raw) {
+      const out = {};
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+      for (const [key, tsRaw] of Object.entries(raw)) {
+        const cleanKey = typeof key === "string" ? key.trim() : "";
+        const ts = Number(tsRaw);
+        if (cleanKey && Number.isFinite(ts) && ts > 0) {
+          out[cleanKey] = ts;
+        }
+      }
+      return out;
+    }
+
+    function stripDeletedReviewsFromStoresAndAnalytics(allStores, analyticsObj, deletedReviews) {
+      const delMap = sanitizeDeletedReviews(deletedReviews);
+      const delKeys = Object.keys(delMap);
+      if (delKeys.length === 0) return;
+
+      if (allStores && typeof allStores === "object") {
+        for (const cid of COURSE_ORDER) {
+          const store = allStores[cid];
+          if (!store || typeof store !== "object") continue;
+          const cards = getCourse(cid).cards;
+          for (const c of cards) {
+            const rawCard = store[c.id];
+            if (!rawCard) continue;
+            const cardProg = sanitizeCardProgress(rawCard);
+            const hasDeletedEvent = cardProg.scoreEvents.some(
+              (ev) => delMap[makeReviewKey(cid, c.id, ev.ts)] !== undefined
+            );
+            const lastDeleted = typeof cardProg.lastReviewedAt === "number" &&
+              delMap[makeReviewKey(cid, c.id, cardProg.lastReviewedAt)] !== undefined;
+            if (!hasDeletedEvent && !lastDeleted) continue;
+
+            const remainingEvents = cardProg.scoreEvents.filter(
+              (ev) => delMap[makeReviewKey(cid, c.id, ev.ts)] === undefined
+            );
+            const legacyCount = Math.max(0, cardProg.scores.length - cardProg.scoreEvents.length);
+            const legacyPrefix = cardProg.scores.slice(0, legacyCount);
+            const nextScores = [...legacyPrefix, ...remainingEvents.map((ev) => ev.score)];
+            let nextLast = null;
+            if (nextScores.length > 0) {
+              if (remainingEvents.length > 0) {
+                nextLast = remainingEvents[remainingEvents.length - 1].ts;
+              } else if (
+                typeof cardProg.lastReviewedAt === "number" &&
+                Number.isFinite(cardProg.lastReviewedAt) &&
+                delMap[makeReviewKey(cid, c.id, cardProg.lastReviewedAt)] === undefined
+              ) {
+                nextLast = cardProg.lastReviewedAt;
+              }
+            }
+            store[c.id] = {
+              scores: nextScores,
+              lastReviewedAt: nextLast,
+              scoreEvents: remainingEvents
+            };
+          }
+        }
+      }
+
+      if (analyticsObj && Array.isArray(analyticsObj.reviewLog)) {
+        analyticsObj.reviewLog = analyticsObj.reviewLog.filter((e) => {
+          if (!e || typeof e !== "object") return false;
+          const ts = Number(e.ts);
+          if (!e.courseId || !e.cardId || !Number.isFinite(ts)) return true;
+          return delMap[makeReviewKey(e.courseId, e.cardId, ts)] === undefined;
+        });
+      }
+    }
+
     function loadSyncMeta() {
       const fallback = {
         courseResets: {},
+        deletedReviews: {},
         lastSyncedAt: null,
         deviceId: generateDeviceId()
       };
@@ -7769,13 +7873,14 @@
             if (Number.isFinite(ts) && ts > 0) courseResets[cid] = ts;
           }
         }
+        const deletedReviews = sanitizeDeletedReviews(parsed?.deletedReviews);
         const lastSyncedAt = typeof parsed?.lastSyncedAt === "number" && Number.isFinite(parsed.lastSyncedAt) && parsed.lastSyncedAt >= 0
           ? parsed.lastSyncedAt
           : null;
         const deviceId = typeof parsed?.deviceId === "string" && parsed.deviceId.trim()
           ? parsed.deviceId.trim()
           : generateDeviceId();
-        return { courseResets, lastSyncedAt, deviceId };
+        return { courseResets, deletedReviews, lastSyncedAt, deviceId };
       } catch {
         return fallback;
       }
@@ -7787,6 +7892,157 @@
       } catch {
         // Ignore storage write errors
       }
+    }
+
+    function makeCardKey(courseId, cardId) {
+      return `${courseId}|${cardId}`;
+    }
+
+    function defaultFurtherStudyDb() {
+      return { items: {}, removedIds: {} };
+    }
+
+    function sanitizeFurtherStudyDb(raw) {
+      const out = defaultFurtherStudyDb();
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+
+      if (raw.removedIds && typeof raw.removedIds === "object" && !Array.isArray(raw.removedIds)) {
+        for (const [k, tsRaw] of Object.entries(raw.removedIds)) {
+          const cleanKey = typeof k === "string" ? k.trim() : "";
+          const ts = Number(tsRaw);
+          if (cleanKey && Number.isFinite(ts) && ts > 0) {
+            out.removedIds[cleanKey] = ts;
+          }
+        }
+      }
+
+      if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
+        for (const [k, item] of Object.entries(raw.items)) {
+          if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+          const courseId = typeof item.courseId === "string" ? item.courseId.trim() : "";
+          const cardId = Number(item.cardId);
+          const addedAt = Number(item.addedAt);
+          if (!COURSES[courseId] || !Number.isInteger(cardId) || cardId <= 0) continue;
+          if (!COURSES[courseId].cards.some((c) => c.id === cardId)) continue;
+          if (!Number.isFinite(addedAt) || addedAt < 0) continue;
+          const cleanKey = makeCardKey(courseId, cardId);
+          if (out.removedIds[cleanKey] !== undefined && out.removedIds[cleanKey] >= addedAt) {
+            continue;
+          }
+          delete out.removedIds[cleanKey];
+          out.items[cleanKey] = { courseId, cardId, addedAt };
+        }
+      }
+
+      return out;
+    }
+
+    function loadFurtherStudyDb() {
+      try {
+        const raw = localStorage.getItem(FURTHER_STUDY_KEY);
+        if (!raw) return defaultFurtherStudyDb();
+        return sanitizeFurtherStudyDb(JSON.parse(raw));
+      } catch {
+        return defaultFurtherStudyDb();
+      }
+    }
+
+    function saveFurtherStudyDb(db) {
+      const clean = sanitizeFurtherStudyDb(db);
+      try {
+        localStorage.setItem(FURTHER_STUDY_KEY, JSON.stringify(clean));
+      } catch {
+        // Ignore storage write errors
+      }
+      return clean;
+    }
+
+    function mergeFurtherStudyDb(localRaw, remoteRaw) {
+      const loc = sanitizeFurtherStudyDb(localRaw);
+      const rem = sanitizeFurtherStudyDb(remoteRaw);
+      const allKeys = new Set([
+        ...Object.keys(loc.items),
+        ...Object.keys(rem.items),
+        ...Object.keys(loc.removedIds),
+        ...Object.keys(rem.removedIds)
+      ]);
+      const out = defaultFurtherStudyDb();
+      for (const k of allKeys) {
+        const locAdd = loc.items[k]?.addedAt || 0;
+        const remAdd = rem.items[k]?.addedAt || 0;
+        const latestAdd = Math.max(locAdd, remAdd);
+        const latestItem = remAdd >= locAdd ? (rem.items[k] || loc.items[k]) : (loc.items[k] || rem.items[k]);
+        const latestRem = Math.max(loc.removedIds[k] || 0, rem.removedIds[k] || 0);
+        if (latestAdd > latestRem && latestItem) {
+          out.items[k] = { ...latestItem, addedAt: latestAdd };
+        } else if (latestRem > 0) {
+          out.removedIds[k] = latestRem;
+        }
+      }
+      return sanitizeFurtherStudyDb(out);
+    }
+
+    function isCardInFurtherStudy(courseId, cardId) {
+      return Boolean(furtherStudyDb?.items?.[makeCardKey(courseId, cardId)]);
+    }
+
+    function getFurtherStudyList(courseIdFilter = "all") {
+      const items = Object.values(furtherStudyDb?.items || {});
+      const storeCache = {};
+      const out = [];
+      for (const entry of items) {
+        if (courseIdFilter !== "all" && entry.courseId !== courseIdFilter) continue;
+        const course = COURSES[entry.courseId];
+        if (!course) continue;
+        const card = course.cards.find((c) => c.id === entry.cardId);
+        if (!card) continue;
+        if (!storeCache[entry.courseId]) {
+          storeCache[entry.courseId] = entry.courseId === settings.courseId && typeof progress !== "undefined" && progress
+            ? progress
+            : loadProgress(entry.courseId);
+        }
+        const rating = computeBaseRating(storeCache[entry.courseId]?.[card.id]?.scores);
+        out.push({
+          courseId: entry.courseId,
+          cardId: entry.cardId,
+          addedAt: entry.addedAt,
+          card,
+          rating
+        });
+      }
+      out.sort((a, b) => (b.addedAt - a.addedAt) || a.courseId.localeCompare(b.courseId) || (a.cardId - b.cardId));
+      return out;
+    }
+
+    function updateFurtherStudyBadge() {
+      const badge = document.getElementById("all58-further-count");
+      if (badge) {
+        badge.textContent = String(Object.keys(furtherStudyDb?.items || {}).length);
+      }
+    }
+
+    function addCardToFurtherStudy(courseId, cardId) {
+      if (!COURSES[courseId] || !COURSES[courseId].cards.some((c) => c.id === cardId)) return;
+      const key = makeCardKey(courseId, cardId);
+      const nextItems = { ...(furtherStudyDb?.items || {}) };
+      const nextRemoved = { ...(furtherStudyDb?.removedIds || {}) };
+      nextItems[key] = { courseId, cardId, addedAt: Date.now() };
+      delete nextRemoved[key];
+      furtherStudyDb = saveFurtherStudyDb({ items: nextItems, removedIds: nextRemoved });
+      relearnQueue = relearnQueue.filter((item) => !(item.courseId === courseId && item.cardId === cardId));
+      updateFurtherStudyBadge();
+      scheduleAutoSync();
+    }
+
+    function removeCardFromFurtherStudy(courseId, cardId) {
+      const key = makeCardKey(courseId, cardId);
+      const nextItems = { ...(furtherStudyDb?.items || {}) };
+      const nextRemoved = { ...(furtherStudyDb?.removedIds || {}) };
+      delete nextItems[key];
+      nextRemoved[key] = Date.now();
+      furtherStudyDb = saveFurtherStudyDb({ items: nextItems, removedIds: nextRemoved });
+      updateFurtherStudyBadge();
+      scheduleAutoSync();
     }
 
     function defaultPatchNotesDb() {
@@ -7950,7 +8206,7 @@
       const clean = sanitizePatchNotesDb(db);
       return {
         exportedAt: new Date().toISOString(),
-        appVersion: "1.6.1",
+        appVersion: "1.6.2",
         counts: {
           questionNotes: clean.questionNotes.length,
           generalNotes: clean.generalNotes.length
@@ -8284,14 +8540,24 @@
         if (resetTs > 0) mergedResets[cid] = resetTs;
       }
 
+      const locDeleted = sanitizeDeletedReviews(localPayload?.deletedReviews);
+      const remDeleted = sanitizeDeletedReviews(remotePayload?.deletedReviews);
+      const mergedDeletedReviews = { ...locDeleted };
+      for (const [k, ts] of Object.entries(remDeleted)) {
+        mergedDeletedReviews[k] = Math.max(mergedDeletedReviews[k] || 0, ts);
+      }
+
       const mergedAnalyticsRaw = mergeAnalytics(localPayload?.analytics, remotePayload?.analytics);
       mergedAnalyticsRaw.reviewLog = mergedAnalyticsRaw.reviewLog.filter(
         (e) => !(e.courseId && e.ts < (mergedResets[e.courseId] || 0))
       );
+      stripDeletedReviewsFromStoresAndAnalytics(null, mergedAnalyticsRaw, mergedDeletedReviews);
 
       // Backfill missing scoreEvents on both sides before card merge so legacy vs backfilled scores never duplicate
       const locBackfilled = backfillCardScoreEvents(localPayload?.courses || {}, mergedAnalyticsRaw, mergedResets).healedStores;
       const remBackfilled = backfillCardScoreEvents(remotePayload?.courses || {}, mergedAnalyticsRaw, mergedResets).healedStores;
+      stripDeletedReviewsFromStoresAndAnalytics(locBackfilled, null, mergedDeletedReviews);
+      stripDeletedReviewsFromStoresAndAnalytics(remBackfilled, null, mergedDeletedReviews);
 
       for (const cid of COURSE_ORDER) {
         const resetTs = mergedResets[cid] || 0;
@@ -8306,6 +8572,7 @@
       }
 
       const { healedStores } = backfillCardScoreEvents(mergedCourses, mergedAnalyticsRaw, mergedResets);
+      stripDeletedReviewsFromStoresAndAnalytics(healedStores, mergedAnalyticsRaw, mergedDeletedReviews);
       const nowMs = Date.now();
       rebuildScoreHistoryFromEvents(healedStores, mergedAnalyticsRaw, mergedResets, nowMs);
       syncBathMikeWeek(healedStores, nowMs, { reheal: true }, mergedAnalyticsRaw);
@@ -8314,7 +8581,9 @@
         courseResets: mergedResets,
         courses: healedStores,
         analytics: mergedAnalyticsRaw,
-        patchNotes: mergePatchNotesDb(localPayload?.patchNotes, remotePayload?.patchNotes)
+        patchNotes: mergePatchNotesDb(localPayload?.patchNotes, remotePayload?.patchNotes),
+        deletedReviews: mergedDeletedReviews,
+        furtherStudy: mergeFurtherStudyDb(localPayload?.furtherStudy, remotePayload?.furtherStudy)
       };
     }
 
@@ -8547,6 +8816,7 @@
     }
 
     function getEffectiveDrawWeight(courseId, card, progressStore, nowMs = Date.now()) {
+      if (isCardInFurtherStudy(courseId, card.id)) return 0;
       if (isCardLocked(courseId, card.id, progressStore)) return 0;
       return computeDrawWeight(card, progressStore?.[card.id], nowMs);
     }
@@ -8554,9 +8824,11 @@
     function pickNextWeightedCard(cards, store, excludeId = null, nowMs = Date.now(), courseId = settings.courseId, options = {}) {
       if (!Array.isArray(cards) || cards.length === 0) return null;
       const overrideLock = Boolean(options.overrideLock);
+      const nonParkedCards = cards.filter((c) => !isCardInFurtherStudy(courseId, c.id));
+      const poolBase = nonParkedCards.length > 0 ? nonParkedCards : cards;
       const unlockedCards = overrideLock
-        ? cards
-        : cards.filter((c) => !isCardLocked(courseId, c.id, store));
+        ? poolBase
+        : poolBase.filter((c) => !isCardLocked(courseId, c.id, store));
       let candidates;
       if (unlockedCards.length > 0) {
         const nonExcluded = excludeId !== null
@@ -8564,9 +8836,9 @@
           : unlockedCards;
         candidates = nonExcluded.length > 0 ? nonExcluded : unlockedCards;
       } else {
-        candidates = cards.length > 1 && excludeId !== null
-          ? cards.filter((c) => c.id !== excludeId)
-          : cards;
+        candidates = poolBase.length > 1 && excludeId !== null
+          ? poolBase.filter((c) => c.id !== excludeId)
+          : poolBase;
       }
 
       const weights = candidates.map((c) => ({
@@ -9325,6 +9597,22 @@
       });
     }
 
+    function validateGeminiGradePayload(parsed, n, itemMaxList) {
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+      if (!Array.isArray(parsed.itemScores) || parsed.itemScores.length !== n) return false;
+      for (let i = 0; i < n; i++) {
+        const s = Number(parsed.itemScores[i]);
+        const maxVal = Number(itemMaxList?.[i]);
+        if (!Number.isFinite(s) || s < 0 || !Number.isFinite(maxVal) || s > maxVal + 1) {
+          return false;
+        }
+      }
+      const prec = Number(parsed.precisionScore);
+      if (!Number.isFinite(prec) || prec < 0 || prec > 10.5) return false;
+      if (!Array.isArray(parsed.itemReasons) || parsed.itemReasons.length !== n) return false;
+      return true;
+    }
+
     async function gradeWithGemini(card, answerText, cfg, options = {}) {
       if (options?.forceOffline === true) {
         return gradeOfflineContinuous(card, answerText);
@@ -9346,15 +9634,15 @@
       const prompt = [
         `You are a careful, fair mathematics examiner grading a ${getCourse(cfg.courseId).title.replace(/\s*\(\d+\s*cards?\)$/i, "")} flashcard answer.`,
         "Follow these rules strictly:",
-        "1. PLAIN ENGLISH & TYPO POLICY: The reference answer, items, and marking notes below may use LaTeX math for display, but NEVER penalize missing mathematical symbols, notation, LaTeX, or formal epsilons/deltas when ideas are expressed in plain English. NEVER deduct marks for spelling mistakes, transposed letters, missing spaces, punctuation, or minor grammar errors. ONLY penalize a typo if it is completely unreadable OR changes the mathematical meaning of the sentence (e.g., \"increasing\" vs \"decreasing\", \"convergent\" vs \"divergent\"). In markupSegments, NEVER strike through harmless typos or grammar errors — only strike through genuinely wrong mathematical claims or unreadable/meaning-changing errors.",
+        "1. PLAIN ENGLISH, TYPO & VARIABLE-NAMING POLICY: The reference answer, items, and marking notes below may use LaTeX math for display, but NEVER penalize missing mathematical symbols, notation, LaTeX, or formal epsilons/deltas when ideas are expressed in plain English. NEVER deduct marks for spelling mistakes, transposed letters, missing spaces, punctuation, or minor grammar errors. ONLY penalize a typo if it is completely unreadable OR changes the mathematical meaning of the sentence (e.g., \"increasing\" vs \"decreasing\", \"convergent\" vs \"divergent\"). VARIABLE NAMING EQUIVALENCE: Students frequently use different letter names than the reference (for example, swapping g and h, or renaming X and Y). NEVER penalize consistent alternative variable names — evaluate the underlying mathematical meaning. In markupSegments, NEVER strike through harmless typos, grammar errors, or alternative variable names — only strike through genuinely wrong mathematical claims or unreadable/meaning-changing errors.",
         "2. If the student explicitly says they do not know a part or proof, award 0 for that part.",
-        "3. Score each item continuously (to 1 decimal place) up to its maximum in itemMaxList. For proof cards (requires_proof = true), item 0 is the statement (max 30) and the remaining items are the main proof stages sharing 60 points total. LENIENT NO-PAPER PROOF MARKING: The student is answering mentally without pen and paper. For proof cards, be LENIENT and reward the VAST MAJORITY (~85-100%) of the proof marks for showing how the proof/argument flows — the strategy, setup, key theorem/trick invoked, and logical chain from hypotheses to conclusion. Put minimal weight on tedious algebraic computations, index bookkeeping, or dense epsilon-delta minutiae; if the logical flow of a step is clear and sound without paper, award full marks for that step. For non-proof cards, items share 90 points total.",
-        "4. FAIR FULL-MARK RULE: For EVERY rubric item AND for precisionScore, if there are no major mathematical errors or omissions to fix, award FULL MARKS for that box. Never deduct arbitrary points for minor wording polish, brevity, or harmless typos.",
-        "5. ACTIONABLE IMPROVEMENT RULE: For EVERY rubric item that scores strictly below its maximum in itemMaxList, itemReasons[i] MUST explain specifically what is missing or inaccurate and HOW to improve that exact area to get full marks. If it scores full marks, briefly confirm what was done well.",
-        "6. PRECISION BOX (precisionScore 0..10 + precisionReason): Score precisionScore continuously (to 1 decimal place) from 0 to 10 based on mathematical accuracy, hypotheses/edge cases, and key distinctions (never penalizing harmless typos or missing symbols). Award 10.0 if there are no major improvements to make. Whenever precisionScore < 10, precisionReason MUST explain specifically how to improve precision to 10/10; if 10.0, briefly confirm accuracy.",
+        "3. Score each item continuously (to 1 decimal place) up to its maximum in itemMaxList. For proof cards (requires_proof = true), item 0 is the statement (max 30) and the remaining items are the main proof stages sharing 60 points total. LENIENT NO-PAPER PROOF MARKING: The student is answering mentally without pen and paper. For proof cards, reward proof flow — strategy, setup, key theorem/trick invoked, and logical chain from hypotheses to conclusion — while putting minimal weight on tedious algebraic computations, index bookkeeping, or dense epsilon-delta minutiae. CRITICAL PROOF FLOW RULE: While tedious algebra is excused, the student MUST explicitly explain WHY key logical steps or contradictions actually hold. Merely asserting 'we get a contradiction' or citing a vague theorem name without stating what contradicts what is missing core proof flow and MUST lose roughly 8-12 points on that step. For non-proof cards, items share 90 points total.",
+        "4. RIGOROUS FULL-MARK & SUBSTANTIVE DEDUCTION RULE: Award FULL MARKS on a rubric item (or 10.0 on precisionScore) ONLY when ALL key mathematical hypotheses, structural properties, conclusions, and logical punchlines for that box are genuinely covered (never deducting for harmless typos, missing LaTeX symbols, or alternative variable names). STRICT MATHEMATICAL COMPLETENESS: Do NOT award full marks if an important mathematical condition or conclusion is missing or weakened! Specifically deduct meaningfully (~10-15 points across the relevant rubric item and Precision, scaled proportionally to the item's maximum) when: (a) a key hypothesis or property is omitted (e.g., forgetting 'non-negative' for a function f, omitting that a restricted collection forms a sigma-algebra or measure, omitting compactness/integrability/support conditions); (b) a general theorem is weakened to a strictly narrower special case (e.g., stating Donsker's invariance principle only for a 'simple symmetric random walk' instead of i.i.d. increments with mean 0 and variance 1 — mark this down substantially as an incomplete/weakened hypothesis); or (c) a proof step hand-waves the actual reason a contradiction or conclusion holds.",
+        "5. MANDATORY TEACHER EXPLANATION ON EVERY DEDUCTION: For EVERY rubric item scoring strictly below its maximum in itemMaxList, itemReasons[i] MUST explicitly explain WHICH important mathematical detail, hypothesis, generality, or contradiction was missing/wrong, WHY marks were deducted, and HOW to fix it for full marks. NEVER leave a deduction unexplained! If full marks, briefly confirm what was done well.",
+        "6. PRECISION BOX (precisionScore 0..10 + precisionReason): Score precisionScore continuously (to 1 decimal place) from 0 to 10 based on mathematical accuracy, hypotheses, edge cases, generality, and key distinctions (never penalizing harmless typos, missing symbols, or alternative variable names). Award 10.0 ONLY when hypotheses, edge cases, generality, and distinctions are mathematically sound. Whenever precisionScore < 10, precisionReason MUST explicitly explain why marks were deducted and how to reach 10/10; if 10.0, briefly confirm accuracy.",
         "7. Keep ALL feedback (summary, itemReasons, precisionReason, markupSegments corrections/insertions, missingNotes) in PLAIN ENGLISH ONLY — NO LaTeX, NO $ signs, and NO backslash commands.",
         "8. Return strict JSON only with keys:",
-        "   - itemScores: array of length " + n + " numbers",
+        "   - itemScores: array of length " + n + " numbers (each 0..itemMaxList[i])",
         "   - itemReasons: array of " + n + " concise plain-English step-by-step strings",
         "   - precisionScore: number 0..10",
         "   - precisionReason: concise plain-English string explaining accuracy or how to improve precision to 10/10",
@@ -9377,16 +9665,31 @@
       ].join("\n");
 
       try {
-        const parsed = await callGeminiJson({
-          model,
-          apiKey: cfg.apiKey.trim(),
-          prompt,
-          temperature: 0.15,
-          timeoutMs: 20000
-        });
+        let parsed = null;
+        for (let valAttempt = 0; valAttempt <= 2; valAttempt++) {
+          const candidate = await callGeminiJson({
+            model,
+            apiKey: cfg.apiKey.trim(),
+            prompt,
+            temperature: 0.15,
+            timeoutMs: 20000
+          });
+          if (validateGeminiGradePayload(candidate, n, itemMaxList)) {
+            parsed = candidate;
+            break;
+          }
+          if (valAttempt < 2) {
+            await sleepMs(350);
+            continue;
+          }
+          const malErr = new Error("Gemini returned a malformed or truncated rubric response.");
+          malErr.retryable = true;
+          throw malErr;
+        }
 
         const rawScores = Array.isArray(parsed?.itemScores) ? parsed.itemScores : [];
         const computed = computeContinuousTotal(card, rawScores, parsed?.precisionScore, answerText);
+        const isGenericScoreOnly = (txt) => /^(?:scored\s*)?\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?\.?$/i.test(String(txt || "").trim());
         const reasons = Array.from({ length: n }, (_, idx) => {
           if (computed.unattempted) return "Left unattempted (0).";
           if (computed.noProofExplicit && card.requires_proof && idx > 0) {
@@ -9394,25 +9697,25 @@
           }
           const r = parsed?.itemReasons?.[idx];
           const cleanedReason = typeof r === "string" ? cleanPlainFeedbackText(r) : "";
-          if (cleanedReason) return cleanedReason;
-          return computed.itemAllocations[idx] >= itemMaxList[idx]
-            ? "Full marks — core idea covered clearly."
-            : "To improve this part, make sure to cover: " + latexToPlainText(card.points_list[idx]);
+          if (computed.itemAllocations[idx] < itemMaxList[idx]) {
+            if (cleanedReason && !isGenericScoreOnly(cleanedReason)) return cleanedReason;
+            return "Marks deducted because key elements of this point were missing or incomplete. To improve, make sure to cover: " + latexToPlainText(card.points_list[idx]);
+          }
+          return cleanedReason || "Full marks — core idea covered clearly.";
         });
         const rawPrecisionReason = typeof parsed?.precisionReason === "string"
           ? cleanPlainFeedbackText(parsed.precisionReason)
           : "";
+        const precisionFallback = "To improve precision, clarify: " + (
+          Array.isArray(card.technical_points) && card.technical_points.length > 0
+            ? latexToPlainText(card.technical_points.join("; "))
+            : "definitions, hypotheses, and edge cases."
+        );
         const precisionReason = computed.unattempted
           ? "Answer left unattempted (0/10)."
-          : rawPrecisionReason || (
-              computed.precision >= 10
-                ? "Full marks — mathematically accurate with no major improvements needed."
-                : "To improve precision, clarify: " + (
-                    Array.isArray(card.technical_points) && card.technical_points.length > 0
-                      ? latexToPlainText(card.technical_points.join("; "))
-                      : "definitions, hypotheses, and edge cases."
-                  )
-            );
+          : (computed.precision < 10
+            ? ((rawPrecisionReason && !isGenericScoreOnly(rawPrecisionReason)) ? rawPrecisionReason : precisionFallback)
+            : (rawPrecisionReason || "Full marks — mathematically accurate with no major improvements needed."));
         const { markupSegments, missingNotes } = normalizeTeacherMarkup(card, answerText, parsed, computed);
         const rawSummary = typeof parsed?.summary === "string" ? cleanPlainFeedbackText(parsed.summary) : "";
 
@@ -9482,6 +9785,9 @@
     let analytics = loadAnalytics();
     let syncMeta = loadSyncMeta();
     let patchNotesDb = loadPatchNotesDb();
+    let furtherStudyDb = loadFurtherStudyDb();
+    let all58ViewMode = "all";
+    let furtherStudyScope = "all";
     let isSyncInFlight = false;
     let syncQueued = false;
     let autoSyncTimerId = null;
@@ -9992,12 +10298,14 @@
     function pickNextStudyCard(courseId, progressStore, excludeId = null, nowMs = Date.now()) {
       const cards = getCourse(courseId).cards;
       const filtered = getFilteredStudyCards(courseId, progressStore);
-      const filteredIds = new Set(filtered.map((c) => c.id));
+      const activeFiltered = filtered.filter((c) => !isCardInFurtherStudy(courseId, c.id));
+      const activeCards = cards.filter((c) => !isCardInFurtherStudy(courseId, c.id));
 
-      // Feature 2: Same-session retry queue takes priority when due and matching current filter
-      const retryPool = filtered.length > 0 ? filteredIds : new Set(cards.map((c) => c.id));
+      // Feature 2: Same-session retry queue takes priority when due, matching current filter, and not parked
+      const retrySource = activeFiltered.length > 0 ? activeFiltered : (activeCards.length > 0 ? activeCards : cards);
+      const retryPool = new Set(retrySource.map((c) => c.id));
       const dueIdx = relearnQueue.findIndex(
-        (item) => item.courseId === courseId && item.dueAfter <= 0 && retryPool.has(item.cardId)
+        (item) => item.courseId === courseId && item.dueAfter <= 0 && retryPool.has(item.cardId) && !isCardInFurtherStudy(courseId, item.cardId)
       );
       if (dueIdx !== -1) {
         const [item] = relearnQueue.splice(dueIdx, 1);
@@ -10007,9 +10315,9 @@
         }
       }
 
-      if (filtered.length === 0) {
+      if (activeFiltered.length === 0) {
         if (isStudyFilterActive()) {
-          showBanner("No cards match current filters — showing all unlocked cards.", "warn");
+          showBanner("No active (non-parked) cards match current filters — showing active cards.", "warn");
         }
         const fallbackPick = pickNextWeightedCard(cards, progressStore, excludeId, nowMs, courseId, {
           overrideLock: studyFilters.overrideLock
@@ -10017,10 +10325,10 @@
         return { card: fallbackPick?.card || cards[0], isRelearnSurface: false };
       }
 
-      const picked = pickNextWeightedCard(filtered, progressStore, excludeId, nowMs, courseId, {
+      const picked = pickNextWeightedCard(activeFiltered, progressStore, excludeId, nowMs, courseId, {
         overrideLock: studyFilters.overrideLock
       });
-      return { card: picked?.card || filtered[0], isRelearnSurface: false };
+      return { card: picked?.card || activeFiltered[0], isRelearnSurface: false };
     }
 
     function openCardInCourse(courseId, cardId, options = {}) {
@@ -10551,18 +10859,54 @@
     function undoLastGrade() {
       if (!lastGradeUndoSnapshot) return;
       const snap = lastGradeUndoSnapshot;
+      if (autoSyncTimerId) {
+        clearTimeout(autoSyncTimerId);
+        autoSyncTimerId = null;
+      }
+
+      const hasReviewTs = typeof snap.reviewedAt === "number" && Number.isFinite(snap.reviewedAt) && snap.reviewedAt > 0;
+      if (hasReviewTs) {
+        syncMeta.deletedReviews = sanitizeDeletedReviews({
+          ...(syncMeta.deletedReviews || {}),
+          [makeReviewKey(snap.courseId, snap.cardId, snap.reviewedAt)]: Date.now()
+        });
+        saveSyncMeta(syncMeta);
+      }
+
       const targetStore = snap.courseId === settings.courseId
         ? progress
         : loadProgress(snap.courseId);
 
-      if (snap.prevCardProg === null) {
+      const curCardProg = targetStore[snap.cardId] ? sanitizeCardProgress(targetStore[snap.cardId]) : null;
+      const hasOtherEvents = Boolean(
+        hasReviewTs &&
+        curCardProg &&
+        curCardProg.scoreEvents.some((ev) => ev.ts !== snap.reviewedAt)
+      );
+
+      if (hasOtherEvents) {
+        stripDeletedReviewsFromStoresAndAnalytics(
+          { [snap.courseId]: targetStore },
+          null,
+          syncMeta.deletedReviews
+        );
+      } else if (snap.prevCardProg === null) {
         delete targetStore[snap.cardId];
       } else {
         targetStore[snap.cardId] = sanitizeCardProgress(snap.prevCardProg);
       }
       saveProgress(snap.courseId, targetStore);
 
-      analytics = sanitizeAnalytics(snap.prevAnalytics);
+      if (hasReviewTs) {
+        stripDeletedReviewsFromStoresAndAnalytics(null, analytics, syncMeta.deletedReviews);
+        const weekKey = getLocalDateKey(getCalendarWeekBounds(snap.reviewedAt).startMs);
+        if (analytics?.bathMike?.weeks?.[weekKey]) {
+          const prevCompleted = snap.prevAnalytics?.bathMike?.weeks?.[weekKey]?.completedAt ?? null;
+          analytics.bathMike.weeks[weekKey].completedAt = prevCompleted;
+        }
+      } else {
+        analytics = sanitizeAnalytics(snap.prevAnalytics);
+      }
       syncDailySnapshots(loadAllCourseProgress(), Date.now(), "snapshot");
 
       relearnQueue = Array.isArray(snap.prevRelearnQueue)
@@ -10592,7 +10936,7 @@
       }
 
       scheduleAutoSync();
-      showBanner(`Undid last grade (${snap.grade.toFixed(1)}/100) for #${snap.cardId}.`, "info");
+      showBanner(`Undid grade (${snap.grade.toFixed(1)}/100) for #${snap.cardId}.`, "info");
     }
 
     // Feature 7: Read Aloud (TTS) Walk Mode
@@ -10786,7 +11130,8 @@
       const curWeight = weights.find((x) => x.id === card.id)?.w ?? 0;
       const unmetPrereqs = getUnmetPrerequisites(settings.courseId, card.id, progress);
       const curLocked = unmetPrereqs.length > 0;
-      const sharePct = totalWeight > 0 ? ((curWeight / totalWeight) * 100).toFixed(1) : "0.0";
+      const curParked = isCardInFurtherStudy(settings.courseId, card.id);
+      const sharePct = !curParked && totalWeight > 0 ? ((curWeight / totalWeight) * 100).toFixed(1) : "0.0";
 
       const rating = computeBaseRating(cardProg.scores);
       const lenMult = LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85;
@@ -10813,9 +11158,22 @@
       document.getElementById("card-review-info").textContent = formatReviewInfo(cardProg, now);
       document.getElementById("card-rating-bar").style.width = `${Math.max(0, Math.min(100, rating))}%`;
 
-      document.getElementById("meta-weight").textContent = curLocked ? `${curWeight.toFixed(2)} (Locked)` : curWeight.toFixed(2);
+      document.getElementById("meta-weight").textContent = curParked
+        ? "0.00 (Further Study)"
+        : (curLocked ? `${curWeight.toFixed(2)} (Locked)` : curWeight.toFixed(2));
       document.getElementById("meta-length").textContent = `${lenMult.toFixed(2)}x`;
       document.getElementById("meta-share").textContent = `${sharePct}%`;
+
+      const furtherBtn = document.getElementById("btn-further-study");
+      if (furtherBtn) {
+        furtherBtn.textContent = curParked ? "↩ Return to Mix" : "📚 Further Study";
+        furtherBtn.className = curParked
+          ? "inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-xs font-semibold text-emerald-100 transition"
+          : "inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/40 text-xs font-semibold text-violet-200 transition";
+      }
+      const furtherBanner = document.getElementById("card-further-study-banner");
+      if (furtherBanner) furtherBanner.classList.toggle("hidden", !curParked);
+      updateFurtherStudyBadge();
 
       document.getElementById("card-slots").textContent =
         `15 slots (oldest → newest): ${slots.map((v) => round1(v)).join(", ")}`;
@@ -10896,7 +11254,95 @@
       const cards = getCourse(settings.courseId).cards;
       const container = document.getElementById("all58-list");
       const summaryEl = document.getElementById("all58-lock-summary");
+      const modeAllBtn = document.getElementById("all58-mode-all");
+      const modeFurtherBtn = document.getElementById("all58-mode-further");
+      const scopeBar = document.getElementById("further-scope-bar");
+      const scopeCourseBtn = document.getElementById("further-scope-course");
+      const scopeAllBtn = document.getElementById("further-scope-all");
       container.innerHTML = "";
+
+      updateFurtherStudyBadge();
+      const isFurtherMode = all58ViewMode === "further";
+      if (modeAllBtn) {
+        modeAllBtn.setAttribute("aria-selected", !isFurtherMode ? "true" : "false");
+        modeAllBtn.className = !isFurtherMode
+          ? "flex-1 px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs sm:text-sm font-semibold transition"
+          : "flex-1 px-3 py-1.5 rounded-xl text-slate-300 hover:bg-slate-800 text-xs sm:text-sm font-semibold transition";
+      }
+      if (modeFurtherBtn) {
+        modeFurtherBtn.setAttribute("aria-selected", isFurtherMode ? "true" : "false");
+        modeFurtherBtn.className = isFurtherMode
+          ? "flex-1 px-3 py-1.5 rounded-xl bg-violet-600 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2"
+          : "flex-1 px-3 py-1.5 rounded-xl text-slate-300 hover:bg-slate-800 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2";
+      }
+      if (scopeBar) scopeBar.classList.toggle("hidden", !isFurtherMode);
+      if (scopeCourseBtn) {
+        scopeCourseBtn.className = furtherStudyScope === "course"
+          ? "px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-semibold transition"
+          : "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition";
+      }
+      if (scopeAllBtn) {
+        scopeAllBtn.className = furtherStudyScope === "all"
+          ? "px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-semibold transition"
+          : "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-semibold transition";
+      }
+
+      if (isFurtherMode) {
+        const entries = getFurtherStudyList(furtherStudyScope === "course" ? settings.courseId : "all");
+        const filteredEntries = entries.filter((item) => {
+          if (!q) return true;
+          const cBadge = (COURSES[item.courseId]?.badge || "").toLowerCase();
+          const cTitle = (COURSES[item.courseId]?.title || "").toLowerCase();
+          return (
+            String(item.cardId).includes(q) ||
+            item.card.front.toLowerCase().includes(q) ||
+            item.card.section.toLowerCase().includes(q) ||
+            cBadge.includes(q) ||
+            cTitle.includes(q)
+          );
+        });
+
+        if (summaryEl) {
+          summaryEl.textContent = `${entries.length} in Further Study`;
+        }
+
+        if (filteredEntries.length === 0) {
+          const emptyEl = document.createElement("div");
+          emptyEl.className = "rounded-2xl border border-slate-800 bg-slate-950/70 p-5 text-center text-xs sm:text-sm text-slate-400";
+          emptyEl.textContent = entries.length === 0
+            ? "No cards in Further Study yet. Tap \"📚 Further Study\" on any Study card to park it here."
+            : "No parked cards match your search.";
+          container.appendChild(emptyEl);
+          return;
+        }
+
+        for (const item of filteredEntries) {
+          const courseBadge = COURSES[item.courseId]?.badge || item.courseId;
+          const row = document.createElement("div");
+          row.className = "bg-slate-950/80 border border-violet-500/30 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5";
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/35 text-violet-200 font-bold">${escapeHtml(courseBadge)}</span>
+                <span class="font-bold text-sky-400">#${item.cardId}</span>
+                <span class="text-slate-400 truncate">${escapeHtml(item.card.section)}</span>
+              </div>
+              <div class="text-sm font-semibold text-white truncate mt-1">${escapeHtml(item.card.front)}</div>
+              <div class="text-[11px] text-amber-300 font-semibold mt-0.5">Rating: ${item.rating.toFixed(1)}/100</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-further-open-course="${escapeHtml(item.courseId)}" data-further-open-card="${item.cardId}" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+                Open
+              </button>
+              <button type="button" data-further-return-course="${escapeHtml(item.courseId)}" data-further-return-card="${item.cardId}" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/40 text-emerald-200 text-xs font-semibold transition">
+                Return to Mix
+              </button>
+            </div>
+          `;
+          container.appendChild(row);
+        }
+        return;
+      }
 
       let unlockedCount = 0;
       let lockedCount = 0;
@@ -10906,7 +11352,7 @@
         const locked = unmet.length > 0;
         if (locked) lockedCount += 1;
         else unlockedCount += 1;
-        cardMetaMap.set(c.id, { unmet, locked });
+        cardMetaMap.set(c.id, { unmet, locked, parked: isCardInFurtherStudy(settings.courseId, c.id) });
       }
 
       if (summaryEl) {
@@ -10917,9 +11363,10 @@
 
       const filtered = cards.filter((c) => {
         if (!q) return true;
-        const locked = cardMetaMap.get(c.id)?.locked;
-        if (q === "locked") return Boolean(locked);
-        if (q === "unlocked") return !locked;
+        const meta = cardMetaMap.get(c.id);
+        if (q === "locked") return Boolean(meta?.locked);
+        if (q === "unlocked") return !meta?.locked;
+        if (q === "further" || q === "further study") return Boolean(meta?.parked);
         return (
           String(c.id).includes(q) ||
           c.front.toLowerCase().includes(q) ||
@@ -10935,6 +11382,12 @@
         const lockBadgeHtml = meta && meta.locked
           ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-semibold text-amber-200">🔒 Needs ${escapeHtml(meta.unmet.map((p) => `#${p.id}`).join(", "))} ≥ ${PREREQ_UNLOCK_THRESHOLD}</span>`
           : "";
+        const furtherBadgeHtml = meta && meta.parked
+          ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-400/35 text-[11px] font-semibold text-violet-200">📚 Further Study</span>`
+          : "";
+        const badgesRow = (lockBadgeHtml || furtherBadgeHtml)
+          ? `<div class="flex flex-wrap items-center gap-1.5">${furtherBadgeHtml}${lockBadgeHtml}</div>`
+          : "";
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "w-full text-left bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3 transition flex items-center justify-between gap-3";
@@ -10942,7 +11395,7 @@
           <div class="min-w-0">
             <div class="text-xs font-bold text-sky-400">#${c.id} • <span class="text-slate-400 font-normal">${escapeHtml(c.section)}</span></div>
             <div class="text-sm font-semibold text-white truncate mt-0.5">${escapeHtml(c.front)}</div>
-            ${lockBadgeHtml}
+            ${badgesRow}
           </div>
           <div class="text-right shrink-0">
             <div class="text-sm font-bold text-amber-300">${rating.toFixed(1)}</div>
@@ -10998,7 +11451,7 @@
       }
     }
 
-    function buildSyncDataObject(courseResets, courses, analyticsObj, patchNotesObj) {
+    function buildSyncDataObject(courseResets, courses, analyticsObj, patchNotesObj, deletedReviewsObj = {}, furtherStudyObj = {}) {
       const cleanCourses = {};
       for (const cid of COURSE_ORDER) {
         const cards = getCourse(cid).cards;
@@ -11018,20 +11471,24 @@
         courseResets: cleanResets,
         courses: cleanCourses,
         analytics: sanitizeAnalytics(analyticsObj),
-        patchNotes: sanitizePatchNotesDb(patchNotesObj)
+        patchNotes: sanitizePatchNotesDb(patchNotesObj),
+        deletedReviews: sanitizeDeletedReviews(deletedReviewsObj),
+        furtherStudy: sanitizeFurtherStudyDb(furtherStudyObj)
       };
     }
 
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.6.1",
+        appVersion: "1.6.2",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
         courses: dataObj.courses,
         analytics: dataObj.analytics,
-        patchNotes: dataObj.patchNotes
+        patchNotes: dataObj.patchNotes,
+        deletedReviews: dataObj.deletedReviews || {},
+        furtherStudy: dataObj.furtherStudy || defaultFurtherStudyDb()
       };
     }
 
@@ -11071,7 +11528,7 @@
 
       try {
         const gistId = (settings.syncGistId || "").trim();
-        const localData = buildSyncDataObject(syncMeta.courseResets, loadAllCourseProgress(), analytics, patchNotesDb);
+        const localData = buildSyncDataObject(syncMeta.courseResets, loadAllCourseProgress(), analytics, patchNotesDb, syncMeta.deletedReviews, furtherStudyDb);
 
         if (!gistId) {
           const uploadPayload = buildGistUploadPayload(localData);
@@ -11155,9 +11612,12 @@
         progress = merged.courses[settings.courseId] || loadProgress(settings.courseId);
         analytics = merged.analytics;
         patchNotesDb = savePatchNotesDb(merged.patchNotes);
+        furtherStudyDb = saveFurtherStudyDb(merged.furtherStudy);
         syncMeta.courseResets = merged.courseResets;
+        syncMeta.deletedReviews = merged.deletedReviews || {};
         saveSyncMeta(syncMeta);
         syncDailySnapshots(merged.courses, Date.now());
+        updateFurtherStudyBadge();
 
         renderStudy();
         if (!document.getElementById("view-all58").classList.contains("hidden")) {
@@ -11174,9 +11634,9 @@
           renderPatchNotesSettings();
         }
 
-        const outData = buildSyncDataObject(merged.courseResets, merged.courses, analytics, patchNotesDb);
+        const outData = buildSyncDataObject(merged.courseResets, merged.courses, analytics, patchNotesDb, syncMeta.deletedReviews, furtherStudyDb);
         const remoteCanonical = remotePayload
-          ? JSON.stringify(buildSyncDataObject(remotePayload.courseResets, remotePayload.courses, remotePayload.analytics, remotePayload.patchNotes))
+          ? JSON.stringify(buildSyncDataObject(remotePayload.courseResets, remotePayload.courses, remotePayload.analytics, remotePayload.patchNotes, remotePayload.deletedReviews, remotePayload.furtherStudy))
           : "";
         const outCanonical = JSON.stringify(outData);
 
@@ -14389,6 +14849,55 @@
         openCard(picked.card.id, { isRelearnSurface: picked.isRelearnSurface });
       });
 
+      const handleReturnFromFurther = () => {
+        const cid = settings.courseId;
+        const cardId = currentCardId;
+        removeCardFromFurtherStudy(cid, cardId);
+        renderStudy();
+        if (!document.getElementById("view-all58").classList.contains("hidden")) {
+          renderAll58List();
+        }
+        showBanner(`Returned #${cardId} back into the study mix.`, "ok");
+      };
+
+      const furtherBtn = document.getElementById("btn-further-study");
+      if (furtherBtn) {
+        furtherBtn.addEventListener("click", () => {
+          const cid = settings.courseId;
+          const cardId = currentCardId;
+          if (isCardInFurtherStudy(cid, cardId)) {
+            handleReturnFromFurther();
+            return;
+          }
+          addCardToFurtherStudy(cid, cardId);
+          stopDictation();
+          stopTts();
+          const picked = pickNextStudyCard(cid, progress, cardId);
+          if (picked?.card) {
+            openCard(picked.card.id, { isRelearnSurface: picked.isRelearnSurface });
+          } else {
+            renderStudy();
+          }
+          if (!document.getElementById("view-all58").classList.contains("hidden")) {
+            renderAll58List();
+          }
+          showBanner(`Moved #${cardId} to Further Study (excluded from random draws).`, "info");
+        });
+      }
+
+      const returnBannerBtn = document.getElementById("btn-return-from-banner");
+      if (returnBannerBtn) {
+        returnBannerBtn.addEventListener("click", handleReturnFromFurther);
+      }
+
+      document.getElementById("grade-panel").addEventListener("click", (ev) => {
+        const undoBtn = ev.target?.closest?.("#btn-undo-grade");
+        if (undoBtn) {
+          ev.preventDefault();
+          undoLastGrade();
+        }
+      });
+
       document.getElementById("answer-box").addEventListener("input", () => {
         usedTypingForCard = true;
       });
@@ -14775,6 +15284,7 @@
               cardId: reqCardId,
               cardFront: card.front,
               answerText,
+              reviewedAt,
               prevCardProg: preStore[reqCardId] ? JSON.parse(JSON.stringify(preStore[reqCardId])) : null,
               prevAnalytics: JSON.parse(JSON.stringify(analytics)),
               prevRelearnQueue: JSON.parse(JSON.stringify(relearnQueue)),
@@ -14940,11 +15450,6 @@
             `;
             renderMathInEl(panel.querySelector(".rubric-breakdown"));
 
-            const undoBtn = document.getElementById("btn-undo-grade");
-            if (undoBtn) {
-              undoBtn.addEventListener("click", undoLastGrade);
-            }
-
             const saveQNoteBtn = document.getElementById("btn-save-q-patch-note");
             if (saveQNoteBtn) {
               saveQNoteBtn.addEventListener("click", () => {
@@ -15019,6 +15524,44 @@
       });
 
       document.getElementById("all58-search").addEventListener("input", renderAll58List);
+      document.getElementById("all58-mode-all")?.addEventListener("click", () => {
+        all58ViewMode = "all";
+        renderAll58List();
+      });
+      document.getElementById("all58-mode-further")?.addEventListener("click", () => {
+        all58ViewMode = "further";
+        renderAll58List();
+      });
+      document.getElementById("further-scope-course")?.addEventListener("click", () => {
+        furtherStudyScope = "course";
+        renderAll58List();
+      });
+      document.getElementById("further-scope-all")?.addEventListener("click", () => {
+        furtherStudyScope = "all";
+        renderAll58List();
+      });
+      document.getElementById("all58-list").addEventListener("click", (ev) => {
+        const openBtn = ev.target?.closest?.("[data-further-open-course][data-further-open-card]");
+        if (openBtn) {
+          const cid = openBtn.getAttribute("data-further-open-course");
+          const cardId = Number(openBtn.getAttribute("data-further-open-card"));
+          if (cid && Number.isInteger(cardId)) {
+            openCardInCourse(cid, cardId);
+          }
+          return;
+        }
+        const returnBtn = ev.target?.closest?.("[data-further-return-course][data-further-return-card]");
+        if (returnBtn) {
+          const cid = returnBtn.getAttribute("data-further-return-course");
+          const cardId = Number(returnBtn.getAttribute("data-further-return-card"));
+          if (cid && Number.isInteger(cardId)) {
+            removeCardFromFurtherStudy(cid, cardId);
+            renderAll58List();
+            renderStudy();
+            showBanner(`Returned ${COURSES[cid]?.badge || cid} #${cardId} back into the study mix.`, "ok");
+          }
+        }
+      });
 
       document.getElementById("btn-save-settings").addEventListener("click", () => {
         const nextCourseId = COURSES[document.getElementById("set-course").value]
@@ -15399,6 +15942,7 @@
         registerServiceWorker();
         buildCardPeekIndex();
         populateSectionFilter(settings.courseId);
+        updateFurtherStudyBadge();
         wireEvents();
         const picked = pickNextStudyCard(settings.courseId, progress, null);
         currentCardId = picked?.card?.id ?? 1;
