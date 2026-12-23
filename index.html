@@ -158,7 +158,10 @@
             </button>
             <span id="filter-active-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[11px] font-semibold"></span>
           </div>
-          <span id="filter-match-count" class="text-xs text-slate-400 font-medium"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="study-queue-pill" class="px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-slate-800 text-[11px] font-semibold text-slate-300">0 Due • 0/10 New • 0 Cooling</span>
+            <span id="filter-match-count" class="text-xs text-slate-400 font-medium"></span>
+          </div>
         </div>
 
         <div id="study-filter-body" class="hidden pt-2.5 border-t border-slate-800 space-y-3">
@@ -266,8 +269,8 @@
           </div>
 
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 pt-0.5">
-            <span>Draw weight: <strong id="meta-weight" class="text-slate-200">1.00</strong></span>
-            <span>Length factor: <strong id="meta-length" class="text-slate-200">1.15x</strong></span>
+            <span>Schedule: <strong id="meta-weight" class="text-slate-200">New Card</strong></span>
+            <span>Length: <strong id="meta-length" class="text-slate-200">short • 2h cool</strong></span>
             <span>Draw share: <strong id="meta-share" class="text-sky-300">1.7%</strong></span>
           </div>
 
@@ -7320,6 +7323,8 @@
       2.10, 0.35, 0.15, 0.20, 0.45
     ];
     const FSRS_FACTOR = Math.pow(0.9, -1 / FSRS_W[20]) - 1;
+    const FSRS_DESIRED_RETENTION = 0.90;
+    const DAILY_NEW_CARD_CAP = 10;
     const LENGTH_MULTIPLIERS = {
       short: 1.15,
       medium: 0.85,
@@ -7575,7 +7580,10 @@
     const SCORE_HISTORY_KINDS = new Set(["review", "snapshot", "reset", "import"]);
 
     const BATH_WATER_TARGET_MS = 5 * 60 * 60 * 1000; // 5 hours
-    const BATH_SOAP_TARGET_GAIN = 1.0;               // +1.00 peak overall weighted score gain
+    const BATH_SOAP_TARGET_GAIN = 1.0;               // Fallback +1.00 peak overall weighted score gain
+    const BATH_SOAP_FORECAST_GOAL = 90;              // Target readiness score on exam date
+    const BATH_SOAP_MIN_GAIN = 0.5;                  // Minimum weekly soap gain floor
+    const BATH_SOAP_MAX_GAIN = 5.0;                  // Maximum weekly soap gain cap
     const BATH_WEEK_EPOCH_KEY = "2026-12-07";        // Monday Dec 7, 2026 -> index 0 (Mike Wazowski)
 
     const BATH_MIKES = [
@@ -7754,13 +7762,29 @@
             const completedAt = (typeof rec.completedAt === "number" && Number.isFinite(rec.completedAt) && rec.completedAt >= 0)
               ? rec.completedAt
               : null;
-            clean.bathMike.weeks[weekKey] = {
+            const weekEntry = {
               weekStartKey: weekKey,
               mikeId: validMikeId,
               startScore,
               peakScore,
               completedAt
             };
+            if (rec.soapTargetGain !== undefined && rec.soapTargetGain !== null) {
+              const g = Number(rec.soapTargetGain);
+              if (Number.isFinite(g) && g > 0 && g <= 100) {
+                weekEntry.soapTargetGain = Math.round(g * 100) / 100;
+              }
+            }
+            if (typeof rec.soapSource === "string" && rec.soapSource.trim()) {
+              weekEntry.soapSource = rec.soapSource.trim().slice(0, 40);
+            }
+            if (typeof rec.soapExamDate === "string") {
+              const dStr = rec.soapExamDate.trim();
+              if (dStr === "" || parseLocalDateKey(dStr)) {
+                weekEntry.soapExamDate = dStr;
+              }
+            }
+            clean.bathMike.weeks[weekKey] = weekEntry;
           }
         }
       }
@@ -7829,13 +7853,39 @@
             startScore = Math.min(cur.startScore, inc.startScore);
           }
           const peakScore = Math.max(startScore, cur.peakScore, inc.peakScore);
-          mergedWeeks[weekKey] = {
+          const hasValidSoap = (w) => typeof w?.soapTargetGain === "number" && Number.isFinite(w.soapTargetGain) && w.soapTargetGain > 0;
+          const isForecastSoap = (w) => typeof w?.soapSource === "string" && w.soapSource.startsWith("forecast_");
+          let soapPref = cur;
+          if (cur.completedAt !== null && inc.completedAt === null) {
+            soapPref = cur;
+          } else if (inc.completedAt !== null && cur.completedAt === null) {
+            soapPref = inc;
+          } else if (cur.completedAt !== null && inc.completedAt !== null) {
+            soapPref = cur.completedAt <= inc.completedAt
+              ? (hasValidSoap(cur) ? cur : inc)
+              : (hasValidSoap(inc) ? inc : cur);
+          } else {
+            if (hasValidSoap(cur) && !hasValidSoap(inc)) {
+              soapPref = cur;
+            } else if (hasValidSoap(inc) && !hasValidSoap(cur)) {
+              soapPref = inc;
+            } else if (isForecastSoap(inc) && !isForecastSoap(cur)) {
+              soapPref = inc;
+            } else {
+              soapPref = cur;
+            }
+          }
+          const mergedRec = {
             weekStartKey: weekKey,
             mikeId: cur.mikeId || inc.mikeId || getMikeForWeekKey(weekKey).id,
             startScore,
             peakScore,
             completedAt
           };
+          if (typeof soapPref.soapTargetGain === "number") mergedRec.soapTargetGain = soapPref.soapTargetGain;
+          if (typeof soapPref.soapSource === "string") mergedRec.soapSource = soapPref.soapSource;
+          if (typeof soapPref.soapExamDate === "string") mergedRec.soapExamDate = soapPref.soapExamDate;
+          mergedWeeks[weekKey] = mergedRec;
         }
       }
       return { reviewLog, dailySnapshots, scoreHistory, bathMike: { weeks: mergedWeeks } };
@@ -9020,6 +9070,90 @@
       return Math.max(0, Math.min(100, Math.round(score * 1000) / 1000));
     }
 
+    function computeForecastSoapGoalForWeek(startScore, week, analyticsObj, examDateStr) {
+      const round2 = (v) => Math.round(v * 100) / 100;
+      const examStr = typeof examDateStr === "string" ? examDateStr.trim() : "";
+      const examDt = examStr ? parseLocalDateKey(examStr) : null;
+      if (!examDt) {
+        return {
+          soapTargetGain: BATH_SOAP_TARGET_GAIN,
+          soapTargetScore: Math.min(100, round2(startScore + BATH_SOAP_TARGET_GAIN)),
+          soapSource: "fallback_no_exam",
+          soapExamDate: ""
+        };
+      }
+      const examEndMs = new Date(examDt.getFullYear(), examDt.getMonth(), examDt.getDate(), 23, 59, 59, 999).getTime();
+      if (examEndMs <= week.startMs) {
+        return {
+          soapTargetGain: BATH_SOAP_TARGET_GAIN,
+          soapTargetScore: Math.min(100, round2(startScore + BATH_SOAP_TARGET_GAIN)),
+          soapSource: "fallback_exam_passed",
+          soapExamDate: examStr
+        };
+      }
+
+      const refMs = week.startMs;
+      const history = (Array.isArray(analyticsObj?.scoreHistory) ? analyticsObj.scoreHistory : [])
+        .filter((p) => p && Number.isFinite(p.ts) && Number.isFinite(p.score) && p.ts <= refMs)
+        .slice()
+        .sort((a, b) => a.ts - b.ts);
+      const logs = (Array.isArray(analyticsObj?.reviewLog) ? analyticsObj.reviewLog : [])
+        .filter((e) => e && Number.isFinite(e.ts) && Number.isFinite(e.durationMs) && e.ts <= refMs);
+
+      const cutoff14 = refMs - 14 * 86400000;
+      const recentPts = history.filter((p) => p.ts >= cutoff14);
+      const recentHours = logs.filter((e) => e.ts >= cutoff14).reduce((s, e) => s + e.durationMs, 0) / 3600000;
+      const preHours = logs.reduce((s, e) => s + e.durationMs, 0) / 3600000;
+
+      let calStartScore = null;
+      let calStartTs = null;
+      let calHours = 0;
+      if (recentPts.length >= 2 && recentHours >= 0.05) {
+        calStartScore = recentPts[0].score;
+        calStartTs = recentPts[0].ts;
+        calHours = recentHours;
+      } else if (history.length >= 2 && preHours >= 0.05) {
+        calStartScore = history[0].score;
+        calStartTs = history[0].ts;
+        calHours = preHours;
+      }
+
+      let k = 0;
+      let hoursPerDay = 0;
+      if (calStartScore !== null && calHours > 0 && startScore > calStartScore && startScore < 100 && calStartScore < 100) {
+        const daysSpan = Math.max(1, (refMs - calStartTs) / 86400000);
+        hoursPerDay = calHours / daysSpan;
+        k = -Math.log((100 - startScore) / (100 - calStartScore)) / calHours;
+      }
+
+      if (!(k > 0 && hoursPerDay > 0)) {
+        return {
+          soapTargetGain: BATH_SOAP_TARGET_GAIN,
+          soapTargetScore: Math.min(100, round2(startScore + BATH_SOAP_TARGET_GAIN)),
+          soapSource: "fallback_uncalibrated",
+          soapExamDate: examStr
+        };
+      }
+
+      const daysAfterWeek = Math.max(0, (examEndMs - week.endMs) / 86400000);
+      const projHoursAfter = Math.max(0, hoursPerDay * daysAfterWeek);
+      const sMinRaw = 100 - (100 - BATH_SOAP_FORECAST_GOAL) * Math.exp(Math.min(50, k * projHoursAfter));
+      const rawRequiredGain = sMinRaw - startScore;
+      const clampedGain = Math.round(clamp(rawRequiredGain, BATH_SOAP_MIN_GAIN, BATH_SOAP_MAX_GAIN) * 100) / 100;
+      const soapTargetScore = Math.min(100, Math.round((startScore + clampedGain) * 100) / 100);
+      const effectiveGain = Math.max(0.01, Math.round((soapTargetScore - startScore) * 100) / 100);
+      const soapSource = rawRequiredGain < BATH_SOAP_MIN_GAIN
+        ? "forecast_floor"
+        : (rawRequiredGain > BATH_SOAP_MAX_GAIN ? "forecast_cap" : "forecast_90");
+
+      return {
+        soapTargetGain: effectiveGain,
+        soapTargetScore,
+        soapSource,
+        soapExamDate: examStr
+      };
+    }
+
     function syncBathMikeWeek(allStores, nowMs = Date.now(), options = {}, analyticsObj = analytics) {
       const week = getCalendarWeekBounds(nowMs);
       const weekKey = getLocalDateKey(week.startMs);
@@ -9067,6 +9201,7 @@
       }
 
       const rec = analyticsObj.bathMike.weeks[weekKey];
+      const prevStartScore = rec.startScore;
       if (!rec.completedAt) {
         if (options.afterReset && weekTimeMs === 0) {
           rec.startScore = currentScore;
@@ -9077,14 +9212,36 @@
         } else {
           rec.peakScore = Math.max(rec.peakScore, currentScore);
         }
+
+        const examDateStr = (typeof settings !== "undefined" && typeof settings?.examDate === "string")
+          ? settings.examDate
+          : "";
+        const needsSoapGoalUpdate =
+          !existed ||
+          Boolean(options.examDateChanged) ||
+          (Boolean(options.afterReset) && weekTimeMs === 0) ||
+          rec.soapTargetGain === undefined ||
+          (rec.soapExamDate || "") !== examDateStr ||
+          (Boolean(options.reheal) && Math.abs(prevStartScore - rec.startScore) >= 0.01);
+
+        if (needsSoapGoalUpdate) {
+          const goal = computeForecastSoapGoalForWeek(rec.startScore, week, analyticsObj, examDateStr);
+          rec.soapTargetGain = goal.soapTargetGain;
+          rec.soapSource = goal.soapSource;
+          rec.soapExamDate = goal.soapExamDate;
+        }
       }
 
+      const targetGain = (typeof rec.soapTargetGain === "number" && Number.isFinite(rec.soapTargetGain) && rec.soapTargetGain > 0)
+        ? rec.soapTargetGain
+        : BATH_SOAP_TARGET_GAIN;
+      const soapTargetScore = Math.min(100, Math.round((rec.startScore + targetGain) * 100) / 100);
       const peakGain = Math.max(0, Math.round((rec.peakScore - rec.startScore) * 1000) / 1000);
       const waterPct = Math.max(0, Math.min(100, (weekTimeMs / BATH_WATER_TARGET_MS) * 100));
-      const soapPct = Math.max(0, Math.min(100, (peakGain / BATH_SOAP_TARGET_GAIN) * 100));
+      const soapPct = Math.max(0, Math.min(100, (peakGain / targetGain) * 100));
       const combinedPct = (waterPct + soapPct) / 2;
 
-      if (weekTimeMs >= BATH_WATER_TARGET_MS && peakGain >= BATH_SOAP_TARGET_GAIN && !rec.completedAt) {
+      if (weekTimeMs >= BATH_WATER_TARGET_MS && peakGain >= targetGain && !rec.completedAt) {
         rec.completedAt = nowMs;
       }
 
@@ -9097,6 +9254,9 @@
         currentScore,
         weekTimeMs,
         peakGain,
+        soapTargetGain: targetGain,
+        soapTargetScore,
+        soapSource: rec.soapSource || "fixed",
         waterPct,
         soapPct,
         combinedPct,
@@ -9273,16 +9433,267 @@
       return computeFsrsCardState(cardProgOrScores).rating;
     }
 
-    function computeDrawWeight(card, cardProg, nowMs = Date.now()) {
-      const rating = computeBaseRating(cardProg);
-      const weakness = 0.2 + Math.pow((100 - rating) / 100, 1.45) * 3.0;
-      const hasReviewTime = cardProg && typeof cardProg.lastReviewedAt === "number" && Number.isFinite(cardProg.lastReviewedAt);
-      const elapsedHours = hasReviewTime
-        ? Math.max(0, (nowMs - cardProg.lastReviewedAt) / 3600000)
-        : 72;
-      const timeUrgency = 0.65 + Math.min(1.8, elapsedHours / 72);
-      const lenMult = LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85;
-      return Math.max(0.005, weakness * timeUrgency * lenMult);
+    function getCardCooldownHours(card, lastScore) {
+      const tier = card?.length_tier || "medium";
+      const failed = lastScore !== null && lastScore < 50;
+      if (tier === "long") return failed ? 16 : 24;
+      if (tier === "short") return failed ? 0.25 : 2;
+      return failed ? 4 : 8;
+    }
+
+    function countNewCardsStartedToday(courseId, progressStore, nowMs = Date.now()) {
+      const todayKey = getLocalDateKey(nowMs);
+      const cards = getCourse(courseId).cards;
+      let count = 0;
+      for (const c of cards) {
+        const cardProg = progressStore?.[c.id];
+        if (!cardProg) continue;
+        const scores = Array.isArray(cardProg.scores) ? cardProg.scores : [];
+        const scoreEvents = Array.isArray(cardProg.scoreEvents) ? cardProg.scoreEvents : [];
+        let firstTs = null;
+        if (scoreEvents.length === 0 && scores.length === 1 && typeof cardProg.lastReviewedAt === "number" && Number.isFinite(cardProg.lastReviewedAt)) {
+          firstTs = cardProg.lastReviewedAt;
+        } else {
+          const hist = buildChronologicalCardHistory(cardProg);
+          if (hist.length > 0) firstTs = hist[0].ts;
+        }
+        if (firstTs !== null && getLocalDateKey(firstTs) === todayKey) {
+          count += 1;
+        }
+      }
+      return count;
+    }
+
+    function formatCooldownShort(hours) {
+      if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
+      if (hours < 48) return `${Math.ceil(hours)}h`;
+      return `${(hours / 24).toFixed(1)}d`;
+    }
+
+    function computeCardScheduleState(courseId, card, cardProg, nowMs = Date.now(), progressStore = null) {
+      const fsrs = computeFsrsCardState(cardProg);
+      const isParked = isCardInFurtherStudy(courseId, card.id);
+      const isLocked = progressStore ? isCardLocked(courseId, card.id, progressStore) : false;
+      const isUnseen = fsrs.count === 0;
+      const hasTs = Boolean(cardProg && typeof cardProg.lastReviewedAt === "number" && Number.isFinite(cardProg.lastReviewedAt));
+      const elapsedHours = isUnseen ? Infinity : (hasTs ? Math.max(0, (nowMs - cardProg.lastReviewedAt) / 3600000) : 72);
+      const elapsedDays = elapsedHours / 24;
+      const lastScore = fsrs.recentScores.length > 0 ? fsrs.recentScores[fsrs.recentScores.length - 1] : null;
+      const rNow = isUnseen ? 0 : fsrsRetrievability(elapsedDays, fsrs.stabilityDays);
+      const dueIntervalDays = isUnseen ? 0 : fsrs.stabilityDays;
+      const daysUntilDue = isUnseen ? 0 : Math.max(0, dueIntervalDays - elapsedDays);
+      const cooldownHours = isUnseen ? 0 : getCardCooldownHours(card, lastScore);
+      const cooldownLeftHours = isUnseen ? 0 : Math.max(0, cooldownHours - elapsedHours);
+      const isOnCooldown = !isUnseen && cooldownLeftHours > 0;
+      const isNextDayRelearn = !isUnseen && card.length_tier === "long" && lastScore !== null && lastScore < 50;
+      const isDue = !isUnseen && !isOnCooldown && (rNow <= FSRS_DESIRED_RETENTION || isNextDayRelearn);
+
+      let pool;
+      if (isUnseen) pool = "new";
+      else if (isOnCooldown) pool = "cooldown";
+      else if (isDue) pool = "due";
+      else if (rNow <= 0.97 || fsrs.rating < 65) pool = "neardue";
+      else pool = "ahead";
+
+      let statusLabel;
+      if (pool === "new") {
+        statusLabel = "New Card";
+      } else if (pool === "cooldown") {
+        statusLabel = isNextDayRelearn
+          ? `Next-Day Relearn (${formatCooldownShort(cooldownLeftHours)})`
+          : `Cooldown (${formatCooldownShort(cooldownLeftHours)} left)`;
+      } else if (pool === "due") {
+        statusLabel = isNextDayRelearn
+          ? "Next-Day Relearn"
+          : `Due Now (R ${Math.round(rNow * 100)}%)`;
+      } else if (pool === "neardue") {
+        statusLabel = `Near-Due (R ${Math.round(rNow * 100)}%)`;
+      } else {
+        const aheadStr = daysUntilDue < 1
+          ? `${Math.max(1, Math.round(daysUntilDue * 24))}h`
+          : `${Math.round(daysUntilDue)}d`;
+        statusLabel = `Ahead • Due in ${aheadStr}`;
+      }
+
+      return {
+        fsrs,
+        isParked,
+        isLocked,
+        isUnseen,
+        elapsedHours,
+        elapsedDays,
+        lastScore,
+        rNow,
+        dueIntervalDays,
+        daysUntilDue,
+        cooldownHours,
+        cooldownLeftHours,
+        isOnCooldown,
+        isNextDayRelearn,
+        isDue,
+        pool,
+        statusLabel
+      };
+    }
+
+    function computeCourseDrawDistribution(courseId, cards, progressStore, options = {}) {
+      const nowMs = options.nowMs ?? Date.now();
+      const excludeId = options.excludeId ?? null;
+      const overrideLock = Boolean(options.overrideLock);
+      const lastTier = options.lastTier ?? null;
+      const recentSections = Array.isArray(options.recentSections) ? options.recentSections : [];
+
+      if (!Array.isArray(cards) || cards.length === 0) {
+        return {
+          entries: [],
+          probById: new Map(),
+          counts: { due: 0, newAvail: 0, newToday: 0, neardue: 0, ahead: 0, cooldown: 0 }
+        };
+      }
+
+      const nonParkedCards = cards.filter((c) => !isCardInFurtherStudy(courseId, c.id));
+      const poolBase = nonParkedCards.length > 0 ? nonParkedCards : cards;
+      const unlockedCards = overrideLock
+        ? poolBase
+        : poolBase.filter((c) => !isCardLocked(courseId, c.id, progressStore));
+      let candidates;
+      if (unlockedCards.length > 0) {
+        const nonExcluded = excludeId !== null
+          ? unlockedCards.filter((c) => c.id !== excludeId)
+          : unlockedCards;
+        candidates = nonExcluded.length > 0 ? nonExcluded : unlockedCards;
+      } else {
+        candidates = poolBase.length > 1 && excludeId !== null
+          ? poolBase.filter((c) => c.id !== excludeId)
+          : poolBase;
+      }
+
+      const rawPools = { due: [], new: [], neardue: [], ahead: [], cooldown: [] };
+      for (const c of candidates) {
+        const sched = computeCardScheduleState(courseId, c, progressStore?.[c.id], nowMs, progressStore);
+        rawPools[sched.pool].push({ card: c, sched });
+      }
+
+      const newCardsToday = countNewCardsStartedToday(courseId, progressStore, nowMs);
+      const counts = {
+        due: rawPools.due.length,
+        newAvail: rawPools.new.length,
+        newToday: newCardsToday,
+        neardue: rawPools.neardue.length,
+        ahead: rawPools.ahead.length,
+        cooldown: rawPools.cooldown.length
+      };
+
+      const activePoolNames = ["due", "new", "neardue", "ahead"];
+      const hasNonLongActive = activePoolNames.some((p) =>
+        rawPools[p].some((it) => it.card.length_tier !== "long")
+      );
+      const skipLongInActive = lastTier === "long" && hasNonLongActive;
+
+      const pools = {
+        due: skipLongInActive ? rawPools.due.filter((it) => it.card.length_tier !== "long") : rawPools.due,
+        new: skipLongInActive ? rawPools.new.filter((it) => it.card.length_tier !== "long") : rawPools.new,
+        neardue: skipLongInActive ? rawPools.neardue.filter((it) => it.card.length_tier !== "long") : rawPools.neardue,
+        ahead: skipLongInActive ? rawPools.ahead.filter((it) => it.card.length_tier !== "long") : rawPools.ahead,
+        cooldown: rawPools.cooldown
+      };
+
+      const revMap = buildReversedPrereqMap(courseId);
+      const recentFirst = recentSections[0] || null;
+      const recentPrev = recentSections.slice(1, 3);
+
+      const weightedPools = {};
+      for (const poolName of ["due", "new", "neardue", "ahead", "cooldown"]) {
+        const items = pools[poolName];
+        const distinctSections = new Set(items.map((it) => it.card.section)).size;
+        weightedPools[poolName] = items.map(({ card: c, sched }) => {
+          let spoilerMult = 1.0;
+          if (distinctSections > 1 && recentSections.length > 0) {
+            if (c.section === recentFirst) spoilerMult = 0.35;
+            else if (recentPrev.includes(c.section)) spoilerMult = 0.60;
+          }
+
+          let internalWeight;
+          if (poolName === "due") {
+            internalWeight = Math.pow(0.05 + Math.max(0, 1 - sched.rNow), 1.3) * (sched.isNextDayRelearn ? 1.5 : 1.0) * spoilerMult;
+          } else if (poolName === "new") {
+            const directDownstreamCount = (revMap.get(c.id) || []).length;
+            internalWeight = (1 + 0.35 * Math.min(6, directDownstreamCount)) * (LENGTH_MULTIPLIERS[c.length_tier] ?? 0.85) * spoilerMult;
+          } else if (poolName === "neardue") {
+            internalWeight = (0.04 + Math.pow(Math.max(0, 1 - sched.rNow), 1.6) + (sched.fsrs.rating < 65 ? 0.08 : 0)) * (LENGTH_MULTIPLIERS[c.length_tier] ?? 0.85) * spoilerMult;
+          } else if (poolName === "ahead") {
+            internalWeight = Math.max(0.005, (sched.elapsedDays / Math.max(0.25, sched.dueIntervalDays)) * spoilerMult);
+          } else {
+            internalWeight = Math.pow(Math.max(0.05, sched.elapsedHours / Math.max(0.25, sched.cooldownHours)), 3);
+          }
+          return { card: c, sched, internalWeight: Math.max(1e-6, internalWeight) };
+        });
+      }
+
+      const newCapOpen = newCardsToday < DAILY_NEW_CARD_CAP;
+      let targetShare;
+      if (weightedPools.due.length > 0) {
+        targetShare = { due: 0.70, new: newCapOpen ? 0.20 : 0, neardue: 0.10 };
+      } else if (weightedPools.neardue.length > 0 || (newCapOpen && weightedPools.new.length > 0)) {
+        targetShare = { neardue: 0.65, new: newCapOpen ? 0.35 : 0 };
+      } else if (weightedPools.ahead.length > 0 || weightedPools.new.length > 0) {
+        targetShare = { ahead: 0.65, new: 0.35 };
+      } else {
+        targetShare = { cooldown: 1.0 };
+      }
+
+      const poolWeightSums = {};
+      let activeShareSum = 0;
+      for (const [poolName, share] of Object.entries(targetShare)) {
+        const items = weightedPools[poolName];
+        if (share > 0 && items && items.length > 0) {
+          poolWeightSums[poolName] = items.reduce((acc, it) => acc + it.internalWeight, 0);
+          activeShareSum += share;
+        }
+      }
+
+      const entries = [];
+      const probById = new Map();
+      for (const poolName of ["due", "new", "neardue", "ahead", "cooldown"]) {
+        const items = weightedPools[poolName];
+        const rawShare = targetShare[poolName] || 0;
+        const poolProb = (rawShare > 0 && activeShareSum > 0 && items.length > 0)
+          ? (rawShare / activeShareSum)
+          : 0;
+        const sumW = poolWeightSums[poolName] || 0;
+        for (const it of items) {
+          const prob = poolProb > 0
+            ? (sumW > 0 ? poolProb * (it.internalWeight / sumW) : poolProb / items.length)
+            : 0;
+          entries.push({
+            card: it.card,
+            sched: it.sched,
+            pool: poolName,
+            prob,
+            internalWeight: it.internalWeight
+          });
+          probById.set(it.card.id, prob);
+        }
+      }
+
+      return { entries, probById, counts };
+    }
+
+    function computeDrawWeight(card, cardProg, nowMs = Date.now(), courseId = settings?.courseId || "ds-2024") {
+      const sched = computeCardScheduleState(courseId, card, cardProg, nowMs);
+      if (sched.pool === "due") {
+        return Math.max(0.005, Math.pow(0.05 + Math.max(0, 1 - sched.rNow), 1.3) * (sched.isNextDayRelearn ? 1.5 : 1.0));
+      }
+      if (sched.pool === "new") {
+        return Math.max(0.005, LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85);
+      }
+      if (sched.pool === "neardue") {
+        return Math.max(0.005, (0.04 + Math.pow(Math.max(0, 1 - sched.rNow), 1.6) + (sched.fsrs.rating < 65 ? 0.08 : 0)) * (LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85));
+      }
+      if (sched.pool === "ahead") {
+        return Math.max(0.005, sched.elapsedDays / Math.max(0.25, sched.dueIntervalDays));
+      }
+      return 0;
     }
 
     function getCardPrerequisiteIds(courseId, cardId) {
@@ -9316,41 +9727,33 @@
     function getEffectiveDrawWeight(courseId, card, progressStore, nowMs = Date.now()) {
       if (isCardInFurtherStudy(courseId, card.id)) return 0;
       if (isCardLocked(courseId, card.id, progressStore)) return 0;
-      return computeDrawWeight(card, progressStore?.[card.id], nowMs);
+      return computeDrawWeight(card, progressStore?.[card.id], nowMs, courseId);
     }
 
     function pickNextWeightedCard(cards, store, excludeId = null, nowMs = Date.now(), courseId = settings.courseId, options = {}) {
       if (!Array.isArray(cards) || cards.length === 0) return null;
-      const overrideLock = Boolean(options.overrideLock);
-      const nonParkedCards = cards.filter((c) => !isCardInFurtherStudy(courseId, c.id));
-      const poolBase = nonParkedCards.length > 0 ? nonParkedCards : cards;
-      const unlockedCards = overrideLock
-        ? poolBase
-        : poolBase.filter((c) => !isCardLocked(courseId, c.id, store));
-      let candidates;
-      if (unlockedCards.length > 0) {
-        const nonExcluded = excludeId !== null
-          ? unlockedCards.filter((c) => c.id !== excludeId)
-          : unlockedCards;
-        candidates = nonExcluded.length > 0 ? nonExcluded : unlockedCards;
-      } else {
-        candidates = poolBase.length > 1 && excludeId !== null
-          ? poolBase.filter((c) => c.id !== excludeId)
-          : poolBase;
+      const dist = computeCourseDrawDistribution(courseId, cards, store, {
+        nowMs,
+        excludeId,
+        overrideLock: Boolean(options.overrideLock),
+        lastTier: options.lastTier !== undefined ? options.lastTier : lastDrawnCardTier,
+        recentSections: options.recentSections !== undefined ? options.recentSections : recentDrawnSections
+      });
+      const positiveEntries = dist.entries.filter((e) => e.prob > 0);
+      const samplePool = positiveEntries.length > 0 ? positiveEntries : dist.entries;
+      if (samplePool.length === 0) return null;
+      const total = samplePool.reduce((acc, item) => acc + item.prob, 0);
+      if (total <= 0) {
+        const picked = samplePool[Math.floor(Math.random() * samplePool.length)];
+        return { card: picked.card, weight: picked.internalWeight, totalWeight: 1, prob: 1 / samplePool.length, sched: picked.sched };
       }
-
-      const weights = candidates.map((c) => ({
-        card: c,
-        weight: computeDrawWeight(c, store?.[c.id], nowMs)
-      }));
-      const total = weights.reduce((acc, item) => acc + item.weight, 0);
       let r = Math.random() * total;
-      for (const item of weights) {
-        r -= item.weight;
-        if (r <= 0) return { card: item.card, weight: item.weight, totalWeight: total };
+      for (const item of samplePool) {
+        r -= item.prob;
+        if (r <= 0) return { card: item.card, weight: item.internalWeight, totalWeight: total, prob: item.prob, sched: item.sched };
       }
-      const fallbackItem = weights[weights.length - 1];
-      return { card: fallbackItem.card, weight: fallbackItem.weight, totalWeight: total };
+      const fallbackItem = samplePool[samplePool.length - 1];
+      return { card: fallbackItem.card, weight: fallbackItem.internalWeight, totalWeight: total, prob: fallbackItem.prob, sched: fallbackItem.sched };
     }
 
     function round1(val) {
@@ -10330,6 +10733,16 @@
     let relearnQueue = [];
     let sessionRelearnCounts = {};
     let currentCardIsRelearn = false;
+    let lastDrawnCardTier = null;
+    let recentDrawnSections = [];
+
+    function recordCardPacingHistory(card) {
+      if (!card) return;
+      lastDrawnCardTier = card.length_tier || "medium";
+      if (card.section) {
+        recentDrawnSections = [card.section, ...recentDrawnSections.filter((s) => s !== card.section)].slice(0, 3);
+      }
+    }
     let padStrokes = [];
     let padActiveStroke = null;
     let padMode = "pen";
@@ -10845,6 +11258,8 @@
         settings = { ...settings, courseId: targetCourseId };
         saveSettings(settings);
         progress = loadProgress(targetCourseId);
+        lastDrawnCardTier = null;
+        recentDrawnSections = [];
         studyFilters.section = "all";
         populateSectionFilter(targetCourseId);
         const searchEl = document.getElementById("all58-search");
@@ -10863,6 +11278,8 @@
         settings = { ...settings, courseId: targetCourseId };
         saveSettings(settings);
         progress = loadProgress(targetCourseId);
+        lastDrawnCardTier = null;
+        recentDrawnSections = [];
         const searchEl = document.getElementById("all58-search");
         if (searchEl) searchEl.value = "";
       }
@@ -11630,18 +12047,18 @@
       const cardProg = progress[card.id] || emptyCardProgress();
       const now = Date.now();
 
-      const weights = cards.map((c) => ({
-        id: c.id,
-        w: getEffectiveDrawWeight(settings.courseId, c, progress, now)
-      }));
-      const totalWeight = weights.reduce((a, b) => a + b.w, 0);
-      const curWeight = weights.find((x) => x.id === card.id)?.w ?? 0;
+      const dist = computeCourseDrawDistribution(settings.courseId, cards, progress, {
+        nowMs: now,
+        overrideLock: studyFilters.overrideLock
+      });
       const unmetPrereqs = getUnmetPrerequisites(settings.courseId, card.id, progress);
       const curLocked = unmetPrereqs.length > 0;
       const curParked = isCardInFurtherStudy(settings.courseId, card.id);
-      const sharePct = !curParked && totalWeight > 0 ? ((curWeight / totalWeight) * 100).toFixed(1) : "0.0";
+      const curSched = computeCardScheduleState(settings.courseId, card, cardProg, now, progress);
+      const shareProb = !curParked ? (dist.probById.get(card.id) ?? 0) : 0;
+      const sharePct = (shareProb * 100).toFixed(1);
 
-      const fsrs = computeFsrsCardState(cardProg);
+      const fsrs = curSched.fsrs;
       const rating = fsrs.rating;
       const lenMult = LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85;
 
@@ -11667,10 +12084,17 @@
       document.getElementById("card-rating-bar").style.width = `${Math.max(0, Math.min(100, rating))}%`;
 
       document.getElementById("meta-weight").textContent = curParked
-        ? "0.00 (Further Study)"
-        : (curLocked ? `${curWeight.toFixed(2)} (Locked)` : curWeight.toFixed(2));
-      document.getElementById("meta-length").textContent = `${lenMult.toFixed(2)}x`;
+        ? "Further Study"
+        : (curLocked ? "Locked" : curSched.statusLabel);
+      const tierCooldownLabel = card.length_tier === "long"
+        ? "long • 16–24h cool"
+        : (card.length_tier === "short" ? "short • 2h cool" : "medium • 4–8h cool");
+      document.getElementById("meta-length").textContent = tierCooldownLabel;
       document.getElementById("meta-share").textContent = `${sharePct}%`;
+      const queuePill = document.getElementById("study-queue-pill");
+      if (queuePill) {
+        queuePill.textContent = `${dist.counts.due} Due • ${dist.counts.newToday}/${DAILY_NEW_CARD_CAP} New • ${dist.counts.cooldown} Cooling`;
+      }
 
       const furtherBtn = document.getElementById("btn-further-study");
       if (furtherBtn) {
@@ -11748,6 +12172,7 @@
       const cards = getCourse(settings.courseId).cards;
       const target = cards.find((c) => c.id === cardId) || cards[0];
       currentCardId = target.id;
+      if (!options.skipHistory) recordCardPacingHistory(target);
       cardOpenedAtMs = Date.now();
       document.getElementById("answer-box").value = "";
       document.getElementById("grade-panel").classList.add("hidden");
@@ -12588,16 +13013,16 @@
         }
 
         const rKey = `${ctx.courseId}:${ctx.cardId}`;
-        if (newFinalTotal >= 50) {
+        if (newFinalTotal >= 50 || ctx.card?.length_tier !== "short") {
           relearnQueue = relearnQueue.filter((item) => !(item.courseId === ctx.courseId && item.cardId === ctx.cardId));
         } else {
           const prevCount = sessionRelearnCounts[rKey] || 0;
           const alreadyQueued = relearnQueue.some((item) => item.courseId === ctx.courseId && item.cardId === ctx.cardId);
-          if (prevCount < 2 && !alreadyQueued) {
+          if (prevCount < 1 && !alreadyQueued) {
             relearnQueue.push({
               courseId: ctx.courseId,
               cardId: ctx.cardId,
-              dueAfter: 3,
+              dueAfter: 6,
               retriesDone: prevCount + 1
             });
             sessionRelearnCounts[rKey] = prevCount + 1;
@@ -14208,13 +14633,37 @@
       if (waterBarEl) waterBarEl.style.width = `${state.waterPct.toFixed(1)}%`;
       if (waterSubEl) waterSubEl.textContent = `${formatDurationMs(state.weekTimeMs)} / 5h 0m this week`;
 
+      const soapLabelEl = document.getElementById("bath-soap-label");
       const soapPctEl = document.getElementById("bath-soap-pct");
       const soapBarEl = document.getElementById("bath-soap-bar");
       const soapSubEl = document.getElementById("bath-soap-sub");
+      const isForecastDriven = typeof state.soapSource === "string" && state.soapSource.startsWith("forecast_");
+      if (soapLabelEl) {
+        soapLabelEl.textContent = isForecastDriven
+          ? `Soap (Reach ${state.soapTargetScore.toFixed(2)} • +${state.soapTargetGain.toFixed(2)} for 90-pace)`
+          : `Soap (+${state.soapTargetGain.toFixed(2)} Peak Score Gain)`;
+      }
       if (soapPctEl) soapPctEl.textContent = `${Math.round(state.soapPct)}%`;
       if (soapBarEl) soapBarEl.style.width = `${state.soapPct.toFixed(1)}%`;
       if (soapSubEl) {
-        soapSubEl.textContent = `+${state.peakGain.toFixed(2)} / +1.00 peak gain (start ${state.rec.startScore.toFixed(2)} → peak ${state.rec.peakScore.toFixed(2)})`;
+        let soapCue = "";
+        if (state.soapSource === "forecast_90") {
+          const examDt = parseLocalDateKey(state.rec.soapExamDate || "");
+          const examLabel = examDt ? formatShortDate(examDt, true) : (state.rec.soapExamDate || "exam");
+          soapCue = `Forecast 90 by ${examLabel}`;
+        } else if (state.soapSource === "forecast_floor") {
+          soapCue = "Ahead of 90-pace (+0.50 floor)";
+        } else if (state.soapSource === "forecast_cap") {
+          soapCue = "Catch-up mode (+5.00 cap)";
+        } else if (state.soapSource === "fallback_no_exam") {
+          soapCue = "Set Exam Date in Forecast for 90-pace";
+        } else if (state.soapSource === "fallback_exam_passed") {
+          soapCue = "Exam date passed (+1.00 fallback)";
+        } else if (state.soapSource === "fallback_uncalibrated") {
+          soapCue = "Calibrating velocity (+1.00 fallback)";
+        }
+        const baseSub = `+${state.peakGain.toFixed(2)} / +${state.soapTargetGain.toFixed(2)} (start ${state.rec.startScore.toFixed(2)} → peak ${state.rec.peakScore.toFixed(2)}, goal ${state.soapTargetScore.toFixed(2)})`;
+        soapSubEl.textContent = soapCue ? `${baseSub} • ${soapCue}` : baseSub;
       }
 
       const nextPreviewEl = document.getElementById("bath-next-preview");
@@ -15614,8 +16063,11 @@
       const bathRec = analytics.bathMike?.weeks?.[wrapWeekKey] || null;
       const mike = getMikeById(bathRec?.mikeId || getMikeForWeekKey(wrapWeekKey).id);
       const wPct = Math.min(100, Math.round((weekTimeMs / BATH_WATER_TARGET_MS) * 100));
+      const wrapSoapTarget = (bathRec && Number(bathRec.soapTargetGain) > 0)
+        ? Number(bathRec.soapTargetGain)
+        : BATH_SOAP_TARGET_GAIN;
       const sPct = bathRec
-        ? Math.min(100, Math.round((Math.max(0, Number(bathRec.peakScore || 0) - Number(bathRec.startScore || 0)) / BATH_SOAP_TARGET_GAIN) * 100))
+        ? Math.min(100, Math.round((Math.max(0, Number(bathRec.peakScore || 0) - Number(bathRec.startScore || 0)) / wrapSoapTarget) * 100))
         : 0;
       const isClean = Boolean(bathRec?.completedAt);
 
@@ -15967,8 +16419,13 @@
         const val = typeof ev.target?.value === "string" ? ev.target.value.trim() : "";
         settings = { ...settings, examDate: /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "" };
         saveSettings(settings);
+        const now = Date.now();
+        const allStores = loadAllCourseProgress();
+        syncBathMikeWeek(allStores, now, { examDateChanged: true });
+        saveAnalytics(analytics);
         scheduleAutoSync();
-        renderInsightsLab(loadAllCourseProgress(), Date.now());
+        renderBathMikeScreen(allStores, now);
+        renderInsightsLab(allStores, now);
       });
       document.getElementById("ins-fluency-quadrant").addEventListener("click", (ev) => {
         const modeBtn = ev.target?.closest?.("[data-quad-mode]");
@@ -16692,15 +17149,15 @@
                 item.dueAfter -= 1;
               }
             }
-            if (res.total < 50) {
+            if (card.length_tier === "short" && res.total < 50) {
               const rKey = `${reqCourseId}:${reqCardId}`;
               const prevCount = sessionRelearnCounts[rKey] || 0;
               const alreadyQueued = relearnQueue.some((item) => item.courseId === reqCourseId && item.cardId === reqCardId);
-              if (prevCount < 2 && !alreadyQueued) {
+              if (prevCount < 1 && !alreadyQueued) {
                 relearnQueue.push({
                   courseId: reqCourseId,
                   cardId: reqCardId,
-                  dueAfter: 3,
+                  dueAfter: 6,
                   retriesDone: prevCount + 1
                 });
                 sessionRelearnCounts[rKey] = prevCount + 1;
@@ -16980,11 +17437,14 @@
           activeGradeContext = null;
           resetGradeButton();
           progress = loadProgress(settings.courseId);
+          lastDrawnCardTier = null;
+          recentDrawnSections = [];
           studyFilters.section = "all";
           populateSectionFilter(settings.courseId);
           const picked = pickNextStudyCard(settings.courseId, progress, null);
           currentCardId = picked?.card?.id ?? (getCourse(settings.courseId).cards[0]?.id ?? 1);
           currentCardIsRelearn = Boolean(picked?.isRelearnSurface);
+          recordCardPacingHistory(picked?.card || getCourse(settings.courseId).cards.find((c) => c.id === currentCardId));
           cardOpenedAtMs = Date.now();
           document.getElementById("all58-search").value = "";
           document.getElementById("answer-box").value = "";
@@ -17097,6 +17557,8 @@
         for (const k of Object.keys(sessionRelearnCounts)) {
           if (k.startsWith(`${settings.courseId}:`)) delete sessionRelearnCounts[k];
         }
+        lastDrawnCardTier = null;
+        recentDrawnSections = [];
         resetCardHints();
         activeGradeSeq += 1;
         resetGradeButton();
@@ -17116,6 +17578,7 @@
         const pickedAfterReset = pickNextStudyCard(settings.courseId, progress, null);
         currentCardId = pickedAfterReset?.card?.id ?? (cards[0]?.id ?? 1);
         currentCardIsRelearn = Boolean(pickedAfterReset?.isRelearnSurface);
+        recordCardPacingHistory(pickedAfterReset?.card || cards.find((c) => c.id === currentCardId));
         cardOpenedAtMs = Date.now();
         document.getElementById("answer-box").value = "";
         document.getElementById("grade-panel").classList.add("hidden");
@@ -17417,6 +17880,7 @@
         const picked = pickNextStudyCard(settings.courseId, progress, null);
         currentCardId = picked?.card?.id ?? 1;
         currentCardIsRelearn = Boolean(picked?.isRelearnSurface);
+        recordCardPacingHistory(picked?.card || getCourse(settings.courseId).cards.find((c) => c.id === currentCardId));
         cardOpenedAtMs = Date.now();
         syncDailySnapshots(loadAllCourseProgress(), Date.now());
         renderStudy();
