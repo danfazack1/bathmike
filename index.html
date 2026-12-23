@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Bathmike Flashcard App</title>
+  <title>BathMike Flashcards v1.7</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -87,6 +87,9 @@
           <span id="course-pill" class="px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold shrink-0">
             DS-2024
           </span>
+          <span id="app-version-badge" class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-300 text-[11px] font-bold shrink-0">
+            v1.7
+          </span>
           <h1 id="app-title" class="text-lg sm:text-xl font-extrabold tracking-tight text-white truncate">
             Dynamical Systems Flashcards
           </h1>
@@ -123,7 +126,7 @@
     <section class="grid grid-cols-3 gap-2.5 my-4" aria-label="Course progress summary">
       <div class="bg-slate-900/85 border border-slate-800 rounded-2xl px-3.5 py-2.5">
         <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg Rating</div>
-        <div id="stat-avg" class="text-lg sm:text-xl font-bold text-white mt-0.5">40.0</div>
+        <div id="stat-avg" class="text-lg sm:text-xl font-bold text-white mt-0.5">0.0</div>
       </div>
       <div class="bg-slate-900/85 border border-slate-800 rounded-2xl px-3.5 py-2.5">
         <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mastered 90+</div>
@@ -249,17 +252,17 @@
             <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span>
                 <span class="text-slate-400">Rating:</span>
-                <span id="card-base" class="text-lg font-extrabold text-white ml-1">40.0</span>
+                <span id="card-base" class="text-lg font-extrabold text-white ml-1">0.0</span>
                 <span class="text-slate-500 text-xs">/100</span>
               </span>
             </div>
             <div id="card-review-info" class="text-xs text-slate-400">
-              0 tries • Seeded (40×15)
+              0 tries • Unseen
             </div>
           </div>
 
           <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-            <div id="card-rating-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 40%;"></div>
+            <div id="card-rating-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
           </div>
 
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 pt-0.5">
@@ -269,7 +272,7 @@
           </div>
 
           <div id="card-slots" class="text-[11px] text-slate-500 break-words">
-            15 slots (oldest → newest): 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40
+            Unseen (0 reviews) • C-FSRS-6 14-day forecast: 0.0 / 100
           </div>
         </div>
 
@@ -480,7 +483,7 @@
           </div>
           <div class="text-right">
             <div class="flex items-baseline justify-end gap-1">
-              <span id="prog-overall-score" class="text-2xl sm:text-3xl font-extrabold text-white">40.0</span>
+              <span id="prog-overall-score" class="text-2xl sm:text-3xl font-extrabold text-white">0.0</span>
               <span class="text-sm text-slate-400">/100</span>
             </div>
             <span id="prog-overall-delta" class="text-xs font-semibold text-slate-400"></span>
@@ -716,6 +719,7 @@
         <!-- Tab 2: Fluency, Proofs & Input Mode -->
         <div id="ins-panel-fluency" class="hidden space-y-4">
           <div id="ins-proof-split" class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3"></div>
+          <div id="ins-fluency-quadrant" class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3"></div>
           <div id="ins-voice-typed" class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3"></div>
         </div>
 
@@ -922,7 +926,7 @@
           </div>
 
           <div id="reset-confirm-box" class="hidden pt-2 flex flex-wrap items-center justify-between gap-2 bg-rose-950/60 border border-rose-500/35 rounded-xl px-3.5 py-2.5 text-xs text-rose-200">
-            <span>Reset all scores and timestamps for this course back to 40.0?</span>
+            <span>Reset all scores and timestamps for this course back to 0.0 (unseen)?</span>
             <div class="flex gap-2 shrink-0">
               <button id="btn-reset-yes" type="button" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">
                 Yes, Reset
@@ -1044,6 +1048,68 @@
             <span id="settings-gen-patch-count" class="text-xs text-slate-400">0 notes</span>
           </div>
           <div id="settings-gen-patch-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Grading Calibration Dataset (LLM Training) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="border-b border-slate-800 pb-3">
+          <h2 class="text-base font-bold text-white">Grading Calibration Dataset (LLM Training)</h2>
+          <p class="text-xs text-slate-400">Every graded attempt (Gemini &amp; offline) • Separate Gist file (<code class="text-slate-300">bathmike-grading-dataset-v1.json</code>)</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Graded</div>
+            <div id="settings-grading-kpi-total" class="text-lg font-bold text-white mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/90">Assumed Accurate</div>
+            <div id="settings-grading-kpi-accurate" class="text-lg font-bold text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">Adjusted by You</div>
+            <div id="settings-grading-kpi-adjusted" class="text-lg font-bold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/90">Avg Bias (You−AI)</div>
+            <div id="settings-grading-kpi-bias" class="text-lg font-bold text-sky-300 mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-copy-grading-dataset" type="button" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+            Copy Training JSON
+          </button>
+          <button id="btn-export-grading-dataset" type="button" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition">
+            Download grading-dataset.json
+          </button>
+          <button id="btn-clear-grading-dataset" type="button" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-semibold transition">
+            Clear Dataset
+          </button>
+        </div>
+
+        <div id="clear-grading-confirm-box" class="hidden pt-2 flex flex-wrap items-center justify-between gap-2 bg-rose-950/60 border border-rose-500/35 rounded-xl px-3.5 py-2.5 text-xs text-rose-200">
+          <span>Clear all collected grading calibration records (synced across devices)?</span>
+          <div class="flex gap-2 shrink-0">
+            <button id="btn-clear-grading-yes" type="button" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">
+              Yes, Clear Dataset
+            </button>
+            <button id="btn-clear-grading-no" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Grading dataset filter">
+              <button id="grading-filter-all" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition">All</button>
+              <button id="grading-filter-adjusted" type="button" class="px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition">Adjusted Only</button>
+            </div>
+            <span id="settings-grading-count" class="text-xs text-slate-400">0 records</span>
+          </div>
+          <div id="settings-grading-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
         </div>
       </div>
     </main>
@@ -7240,11 +7306,20 @@
     const ANALYTICS_KEY = "ds_flashcards_analytics_v1";
     const SYNC_META_KEY = "ds_flashcards_sync_meta_v1";
     const PATCH_NOTES_KEY = "ds_flashcards_patch_notes_v1";
+    const GRADING_DATASET_KEY = "ds_flashcards_grading_dataset_v1";
     const FURTHER_STUDY_KEY = "ds_flashcards_further_study_v1";
     const SYNC_GIST_FILENAME = "bathmike-sync-v1.json";
+    const GRADING_DATASET_GIST_FILENAME = "bathmike-grading-dataset-v1.json";
+    const MAX_UNADJUSTED_GRADING_RECORDS = 1000;
     const MAX_CARD_DURATION_MS = 15 * 60 * 1000; // 15 minutes cap per graded card
-    const SLOTS_COUNT = 15;
-    const SEED_VALUE = 40;
+    const SEED_VALUE = 0;
+    const FSRS_HORIZON_DAYS = 14;
+    const FSRS_W = [
+      0.30, 0.90, 2.00, 3.80, 5.30, 0.90, 1.50, 0.05,
+      1.70, 0.15, 1.00, 1.60, 0.15, 0.30, 2.00, 0.35,
+      2.10, 0.35, 0.15, 0.20, 0.45
+    ];
+    const FSRS_FACTOR = Math.pow(0.9, -1 / FSRS_W[20]) - 1;
     const LENGTH_MULTIPLIERS = {
       short: 1.15,
       medium: 0.85,
@@ -8001,7 +8076,7 @@
             ? progress
             : loadProgress(entry.courseId);
         }
-        const rating = computeBaseRating(storeCache[entry.courseId]?.[card.id]?.scores);
+        const rating = computeBaseRating(storeCache[entry.courseId]?.[card.id]);
         out.push({
           courseId: entry.courseId,
           cardId: entry.cardId,
@@ -8206,7 +8281,7 @@
       const clean = sanitizePatchNotesDb(db);
       return {
         exportedAt: new Date().toISOString(),
-        appVersion: "1.6.2",
+        appVersion: "1.7",
         counts: {
           questionNotes: clean.questionNotes.length,
           generalNotes: clean.generalNotes.length
@@ -8219,6 +8294,306 @@
           ...n,
           createdAtIso: new Date(n.createdAt).toISOString()
         }))
+      };
+    }
+
+    // Grading Calibration Dataset DB (LLM Training, separate localStorage & Gist file)
+    function emptyGradingDatasetDb() {
+      return {
+        schemaVersion: 1,
+        clearedAt: 0,
+        records: [],
+        deletedIds: {}
+      };
+    }
+
+    function sanitizeGradingRecord(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const id = typeof raw.id === "string" ? raw.id.trim() : "";
+      const courseId = typeof raw.courseId === "string" ? raw.courseId.trim() : "";
+      const cardIdNum = Number(raw.cardId);
+      const reviewedAtNum = Number(raw.reviewedAt);
+      if (!id || !courseId || !Number.isFinite(cardIdNum) || cardIdNum <= 0 || !Number.isFinite(reviewedAtNum) || reviewedAtNum <= 0) {
+        return null;
+      }
+      const cardId = Math.floor(cardIdNum);
+      const reviewedAt = reviewedAtNum;
+      const updatedAtRaw = Number(raw.updatedAt);
+      const updatedAt = Number.isFinite(updatedAtRaw) && updatedAtRaw >= reviewedAt ? updatedAtRaw : reviewedAt;
+
+      const toNumArr = (arr, fallbackLen = 0) => {
+        if (!Array.isArray(arr)) return Array.from({ length: fallbackLen }, () => 0);
+        return arr.map((v) => {
+          const n = Number(v);
+          return Number.isFinite(n) ? round1(Math.max(0, n)) : 0;
+        });
+      };
+      const toStrArr = (arr) => (Array.isArray(arr) ? arr.map((s) => String(s ?? "")) : []);
+
+      const itemMaxList = toNumArr(raw.itemMaxList);
+      const n = itemMaxList.length;
+      const clampArrToMax = (arr) => arr.slice(0, n > 0 ? n : arr.length).map((v, i) => {
+        const maxVal = n > 0 ? itemMaxList[i] : 100;
+        return round1(Math.max(0, Math.min(maxVal, v)));
+      });
+      const aiItemScoresRaw = toNumArr(raw.aiItemScores, n);
+      const aiItemScores = n > 0 ? clampArrToMax(aiItemScoresRaw) : aiItemScoresRaw;
+      while (n > 0 && aiItemScores.length < n) aiItemScores.push(0);
+
+      const aiPrecNum = Number(raw.aiPrecisionScore);
+      const aiPrecisionScore = Number.isFinite(aiPrecNum) ? round1(Math.max(0, Math.min(10, aiPrecNum))) : 0;
+      const aiCoreCalc = round1(aiItemScores.reduce((s, v) => s + v, 0));
+      const aiCoreNum = Number(raw.aiCoreScore);
+      const aiCoreScore = Number.isFinite(aiCoreNum) ? round1(Math.max(0, Math.min(90, aiCoreNum))) : aiCoreCalc;
+      const aiRawNum = Number(raw.aiRawTotal);
+      const aiRawTotal = Number.isFinite(aiRawNum) ? round1(Math.max(0, Math.min(100, aiRawNum))) : round1(Math.min(100, aiCoreScore + aiPrecisionScore));
+
+      const hintsUsedNum = Number(raw.hintsUsed);
+      const hintsUsed = Number.isFinite(hintsUsedNum) && hintsUsedNum >= 0 ? Math.floor(hintsUsedNum) : 0;
+      const hintMultNum = Number(raw.hintMultiplier);
+      const hintMultiplier = Number.isFinite(hintMultNum) && hintMultNum > 0 && hintMultNum <= 1
+        ? hintMultNum
+        : Math.pow(0.9, hintsUsed);
+
+      const aiFinalNum = Number(raw.aiFinalScore);
+      const aiFinalScore = Number.isFinite(aiFinalNum)
+        ? round1(Math.max(0, Math.min(100, aiFinalNum)))
+        : (hintsUsed > 0 ? round1(aiRawTotal * hintMultiplier) : aiRawTotal);
+
+      const adjusted = Boolean(raw.adjusted);
+      const confirmedCorrect = raw.confirmedCorrect === undefined ? !adjusted : Boolean(raw.confirmedCorrect);
+
+      let userItemScores = Array.isArray(raw.userItemScores) ? toNumArr(raw.userItemScores, n) : [...aiItemScores];
+      if (n > 0) {
+        userItemScores = clampArrToMax(userItemScores);
+        while (userItemScores.length < n) userItemScores.push(aiItemScores[userItemScores.length] ?? 0);
+      }
+      const uPrecNum = Number(raw.userPrecisionScore);
+      const userPrecisionScore = Number.isFinite(uPrecNum)
+        ? round1(Math.max(0, Math.min(10, uPrecNum)))
+        : aiPrecisionScore;
+      const userCoreScore = round1(userItemScores.reduce((s, v) => s + v, 0));
+      const userRawTotal = round1(Math.max(0, Math.min(100, userCoreScore + userPrecisionScore)));
+      const userFinalScore = hintsUsed > 0
+        ? round1(Math.max(0, Math.min(100, userRawTotal * hintMultiplier)))
+        : userRawTotal;
+      const deltaRaw = round1(userRawTotal - aiRawTotal);
+
+      const adjAtNum = Number(raw.adjustedAt);
+      const adjustedAt = adjusted
+        ? (Number.isFinite(adjAtNum) && adjAtNum > 0 ? adjAtNum : updatedAt)
+        : null;
+
+      const durNum = Number(raw.durationMs);
+      const durationMs = Number.isFinite(durNum) && durNum >= 0 ? Math.round(durNum) : 0;
+      const lengthTier = raw.lengthTier === "short" || raw.lengthTier === "long" ? raw.lengthTier : "medium";
+      const inputMode = raw.inputMode === "voice" || raw.inputMode === "mixed" ? raw.inputMode : "typed";
+      const grader = raw.grader === "offline" ? "offline" : "gemini";
+
+      return {
+        id,
+        reviewedAt,
+        updatedAt,
+        courseId,
+        courseBadge: typeof raw.courseBadge === "string" && raw.courseBadge.trim()
+          ? raw.courseBadge.trim()
+          : (COURSES[courseId]?.badge || courseId.toUpperCase()),
+        cardId,
+        section: typeof raw.section === "string" ? raw.section : "",
+        cardFront: typeof raw.cardFront === "string" ? raw.cardFront : "",
+        requiresProof: Boolean(raw.requiresProof),
+        lengthTier,
+        itemMaxList,
+        studentAnswer: typeof raw.studentAnswer === "string" ? raw.studentAnswer : "",
+        inputMode,
+        durationMs,
+        hintsUsed,
+        hintMultiplier,
+        hints: toStrArr(raw.hints),
+        isCram: Boolean(raw.isCram),
+        grader,
+        engine: typeof raw.engine === "string" ? raw.engine : "",
+        aiItemScores,
+        aiPrecisionScore,
+        aiCoreScore,
+        aiRawTotal,
+        aiFinalScore,
+        aiItemReasons: toStrArr(raw.aiItemReasons),
+        aiPrecisionReason: typeof raw.aiPrecisionReason === "string" ? raw.aiPrecisionReason : "",
+        aiSummary: typeof raw.aiSummary === "string" ? raw.aiSummary : "",
+        aiMissingNotes: toStrArr(raw.aiMissingNotes),
+        adjusted,
+        confirmedCorrect,
+        userItemScores,
+        userPrecisionScore,
+        userCoreScore,
+        userRawTotal,
+        userFinalScore,
+        deltaRaw,
+        adjustmentReason: adjusted && typeof raw.adjustmentReason === "string" ? raw.adjustmentReason.trim() : "",
+        adjustedAt
+      };
+    }
+
+    function sanitizeGradingDatasetDb(raw) {
+      const out = emptyGradingDatasetDb();
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+
+      const clearedAtNum = Number(raw.clearedAt);
+      out.clearedAt = Number.isFinite(clearedAtNum) && clearedAtNum > 0 ? clearedAtNum : 0;
+
+      if (raw.deletedIds && typeof raw.deletedIds === "object" && !Array.isArray(raw.deletedIds)) {
+        for (const [id, tsRaw] of Object.entries(raw.deletedIds)) {
+          const cleanId = typeof id === "string" ? id.trim() : "";
+          const ts = Number(tsRaw);
+          if (cleanId && Number.isFinite(ts) && ts >= 0 && ts > out.clearedAt) {
+            out.deletedIds[cleanId] = ts;
+          }
+        }
+      }
+
+      const recMap = new Map();
+      if (Array.isArray(raw.records)) {
+        for (const item of raw.records) {
+          const clean = sanitizeGradingRecord(item);
+          if (!clean) continue;
+          if (clean.reviewedAt <= out.clearedAt) continue;
+          if (out.deletedIds[clean.id] !== undefined) continue;
+          const prev = recMap.get(clean.id);
+          if (
+            !prev ||
+            clean.updatedAt > prev.updatedAt ||
+            (clean.updatedAt === prev.updatedAt && clean.adjusted && !prev.adjusted)
+          ) {
+            recMap.set(clean.id, clean);
+          }
+        }
+      }
+
+      const allRecords = Array.from(recMap.values()).sort(
+        (a, b) => (b.reviewedAt - a.reviewedAt) || a.id.localeCompare(b.id)
+      );
+      const adjustedRecords = allRecords.filter((r) => r.adjusted);
+      const unadjustedRecords = allRecords.filter((r) => !r.adjusted).slice(0, MAX_UNADJUSTED_GRADING_RECORDS);
+      out.records = [...adjustedRecords, ...unadjustedRecords].sort(
+        (a, b) => (b.reviewedAt - a.reviewedAt) || a.id.localeCompare(b.id)
+      );
+
+      return out;
+    }
+
+    function loadGradingDatasetDb() {
+      try {
+        const raw = localStorage.getItem(GRADING_DATASET_KEY);
+        if (!raw) return emptyGradingDatasetDb();
+        return sanitizeGradingDatasetDb(JSON.parse(raw));
+      } catch {
+        return emptyGradingDatasetDb();
+      }
+    }
+
+    function saveGradingDatasetDb(db) {
+      let clean = sanitizeGradingDatasetDb(db);
+      const caps = [null, 500, 250, 100];
+      for (const cap of caps) {
+        if (cap !== null) {
+          const adj = clean.records.filter((r) => r.adjusted);
+          const unadj = clean.records.filter((r) => !r.adjusted).slice(0, cap);
+          clean = {
+            ...clean,
+            records: [...adj, ...unadj].sort((a, b) => (b.reviewedAt - a.reviewedAt) || a.id.localeCompare(b.id))
+          };
+        }
+        try {
+          localStorage.setItem(GRADING_DATASET_KEY, JSON.stringify(clean));
+          return clean;
+        } catch {
+          // Retry with tighter cap on unadjusted records (always preserving all adjusted records)
+        }
+      }
+      return clean;
+    }
+
+    function mergeGradingDatasetDb(localRaw, remoteRaw) {
+      const loc = sanitizeGradingDatasetDb(localRaw);
+      const rem = sanitizeGradingDatasetDb(remoteRaw);
+      const clearedAt = Math.max(loc.clearedAt || 0, rem.clearedAt || 0);
+
+      const deletedIds = {};
+      for (const [id, ts] of [...Object.entries(loc.deletedIds || {}), ...Object.entries(rem.deletedIds || {})]) {
+        if (ts > clearedAt) {
+          deletedIds[id] = Math.max(deletedIds[id] || 0, ts);
+        }
+      }
+
+      const recMap = new Map();
+      for (const item of [...loc.records, ...rem.records]) {
+        if (item.reviewedAt <= clearedAt) continue;
+        if (deletedIds[item.id] !== undefined) continue;
+        const prev = recMap.get(item.id);
+        if (
+          !prev ||
+          item.updatedAt > prev.updatedAt ||
+          (item.updatedAt === prev.updatedAt && item.adjusted && !prev.adjusted)
+        ) {
+          recMap.set(item.id, item);
+        }
+      }
+
+      return sanitizeGradingDatasetDb({
+        schemaVersion: 1,
+        clearedAt,
+        records: Array.from(recMap.values()),
+        deletedIds
+      });
+    }
+
+    function upsertGradingRecord(record) {
+      const clean = sanitizeGradingRecord(record);
+      if (!clean) return gradingDatasetDb;
+      const nextDeleted = { ...(gradingDatasetDb.deletedIds || {}) };
+      delete nextDeleted[clean.id];
+      const nextRecords = [
+        clean,
+        ...(gradingDatasetDb.records || []).filter((r) => r.id !== clean.id)
+      ];
+      gradingDatasetDb = saveGradingDatasetDb({
+        ...gradingDatasetDb,
+        records: nextRecords,
+        deletedIds: nextDeleted
+      });
+      return gradingDatasetDb;
+    }
+
+    function deleteGradingRecordById(recordId) {
+      if (!recordId) return gradingDatasetDb;
+      const now = Date.now();
+      const nextDeleted = { ...(gradingDatasetDb.deletedIds || {}), [recordId]: now };
+      const nextRecords = (gradingDatasetDb.records || []).filter((r) => r.id !== recordId);
+      gradingDatasetDb = saveGradingDatasetDb({
+        ...gradingDatasetDb,
+        records: nextRecords,
+        deletedIds: nextDeleted
+      });
+      return gradingDatasetDb;
+    }
+
+    function buildGradingDatasetExportObject(db = gradingDatasetDb) {
+      const clean = sanitizeGradingDatasetDb(db);
+      const adjustedCount = clean.records.filter((r) => r.adjusted).length;
+      const assumedAccurateCount = clean.records.length - adjustedCount;
+      return {
+        schemaVersion: 1,
+        appVersion: "1.7",
+        exportedAt: new Date().toISOString(),
+        clearedAt: clean.clearedAt,
+        counts: {
+          total: clean.records.length,
+          assumedAccurate: assumedAccurateCount,
+          adjusted: adjustedCount
+        },
+        records: clean.records,
+        deletedIds: clean.deletedIds
       };
     }
 
@@ -8436,7 +8811,7 @@
     }
 
     function rebuildScoreHistoryFromEvents(allStores, analyticsObj, courseResets = {}, nowMs = Date.now()) {
-      const simScores = {};
+      const simEvents = {};
       const courseBaseSum = {};
       const events = [];
 
@@ -8445,7 +8820,7 @@
         const resetTs = (courseResets && typeof courseResets[cid] === "number" && Number.isFinite(courseResets[cid]) && courseResets[cid] > 0)
           ? courseResets[cid]
           : 0;
-        simScores[cid] = {};
+        simEvents[cid] = {};
         let baseSum = 0;
 
         for (const c of cards) {
@@ -8455,8 +8830,9 @@
             : cardProg.scoreEvents;
           const legacyCount = Math.max(0, cardProg.scores.length - evList.length);
           const legacyPrefix = cardProg.scores.slice(0, legacyCount);
-          simScores[cid][c.id] = legacyPrefix;
-          baseSum += computeBaseRating(legacyPrefix);
+          const legacyEvents = anchorLegacyScores(legacyPrefix, evList.length > 0 ? evList[0].ts : null);
+          simEvents[cid][c.id] = legacyEvents;
+          baseSum += computeBaseRating(legacyEvents);
 
           for (const ev of evList) {
             events.push({
@@ -8487,9 +8863,9 @@
           kind: "snapshot"
         });
         for (const ev of events) {
-          const arr = simScores[ev.courseId][ev.cardId];
+          const arr = simEvents[ev.courseId][ev.cardId];
           const oldR = computeBaseRating(arr);
-          arr.push(ev.score);
+          arr.push({ ts: ev.ts, score: ev.score });
           const newR = computeBaseRating(arr);
           courseBaseSum[ev.courseId] += (newR - oldR);
           const nextOverall = computeOverallFromCourseSums(courseBaseSum);
@@ -8608,7 +8984,7 @@
       for (const c of cards) {
         const cardProg = store?.[c.id];
         const scores = cardProg?.scores;
-        const rating = computeBaseRating(scores);
+        const rating = computeBaseRating(cardProg);
         baseSum += rating;
         if (rating >= 90) mastered += 1;
         if (Array.isArray(scores)) {
@@ -8741,42 +9117,164 @@
       saveAnalytics(analytics);
     }
 
-    /**
-     * Builds the 15-element window (index 0 = oldest, index 14 = newest),
-     * initialized with fifteen 40s and replacing the oldest slot as new scores arrive.
-     */
-    function buildSlots15(scores) {
-      const recent = Array.isArray(scores)
-        ? scores.slice(-SLOTS_COUNT).map((n) => {
-          const num = Number(n);
-          return Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : SEED_VALUE;
-        })
-        : [];
-      const pad = Math.max(0, SLOTS_COUNT - recent.length);
-      return [
-        ...Array.from({ length: pad }, () => SEED_VALUE),
-        ...recent
-      ];
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function anchorLegacyScores(legacyScores, firstEventTs = null) {
+      if (!Array.isArray(legacyScores) || legacyScores.length === 0) return [];
+      const DAY_MS = 86400000;
+      const n = legacyScores.length;
+      const hasAnchor = typeof firstEventTs === "number" && Number.isFinite(firstEventTs);
+      return legacyScores.map((s, idx) => {
+        const num = Number(s);
+        const score = clamp(Number.isFinite(num) ? num : 0, 0, 100);
+        const ts = hasAnchor
+          ? (firstEventTs - (n - idx) * DAY_MS)
+          : ((idx + 1) * DAY_MS);
+        return { ts, score };
+      });
     }
 
     /**
-     * Weighted average over 15 slots with weights [15, 14, ..., 1] from newest (weight 15)
-     * to oldest (weight 1), divided by 120 (sum of 1..15).
+     * Normalizes a card progress object, event list, or bare score array into a
+     * chronological array of { ts, score } review points.
      */
-    function computeBaseRating(scores) {
-      const slots = buildSlots15(scores);
-      let weightedSum = 0;
-      for (let idx = 0; idx < SLOTS_COUNT; idx++) {
-        const weightFromNewest = SLOTS_COUNT - 1 - idx; // 0 for newest -> weight 15; 14 for oldest -> weight 1
-        const weight = SLOTS_COUNT - weightFromNewest;
-        weightedSum += slots[idx] * weight;
+    function buildChronologicalCardHistory(cardProgOrScores) {
+      if (!cardProgOrScores) return [];
+      if (Array.isArray(cardProgOrScores)) {
+        if (cardProgOrScores.length === 0) return [];
+        const hasEventObjects = cardProgOrScores.some(
+          (item) => item && typeof item === "object" && !Array.isArray(item)
+        );
+        if (!hasEventObjects) {
+          return anchorLegacyScores(cardProgOrScores, null);
+        }
+        return cardProgOrScores
+          .map((item, idx) => {
+            if (item && typeof item === "object") {
+              const rawScore = Number(item.score);
+              const rawTs = Number(item.ts);
+              return {
+                ts: Number.isFinite(rawTs) ? rawTs : (idx + 1) * 86400000,
+                score: clamp(Number.isFinite(rawScore) ? rawScore : 0, 0, 100)
+              };
+            }
+            const rawScore = Number(item);
+            return {
+              ts: (idx + 1) * 86400000,
+              score: clamp(Number.isFinite(rawScore) ? rawScore : 0, 0, 100)
+            };
+          })
+          .sort((a, b) => a.ts - b.ts);
       }
-      if (slots.every((v) => v === 100)) return 100;
-      return Math.max(0, Math.min(100, weightedSum / 120));
+
+      if (typeof cardProgOrScores === "object") {
+        const scores = Array.isArray(cardProgOrScores.scores) ? cardProgOrScores.scores : [];
+        const rawEvents = Array.isArray(cardProgOrScores.scoreEvents)
+          ? cardProgOrScores.scoreEvents
+            .filter((ev) => ev && typeof ev === "object" && Number.isFinite(Number(ev.ts)) && Number.isFinite(Number(ev.score)))
+            .map((ev) => ({
+              ts: Number(ev.ts),
+              score: clamp(Number(ev.score), 0, 100)
+            }))
+            .sort((a, b) => a.ts - b.ts)
+          : [];
+        const evList = rawEvents.length > scores.length
+          ? rawEvents.slice(-scores.length)
+          : rawEvents;
+        const legacyCount = Math.max(0, scores.length - evList.length);
+        const legacyScores = scores.slice(0, legacyCount);
+        const legacyEvents = anchorLegacyScores(legacyScores, evList.length > 0 ? evList[0].ts : null);
+        return [...legacyEvents, ...evList];
+      }
+
+      return [];
+    }
+
+    function fsrsRetrievability(dtDays, S) {
+      return Math.pow(1 + FSRS_FACTOR * Math.max(0, dtDays) / Math.max(S, 1e-4), -FSRS_W[20]);
+    }
+
+    function fsrsS0(g) {
+      const gc = clamp(g, 1, 4);
+      if (gc <= 2) return FSRS_W[0] + (FSRS_W[1] - FSRS_W[0]) * (gc - 1);
+      if (gc <= 3) return FSRS_W[1] + (FSRS_W[2] - FSRS_W[1]) * (gc - 2);
+      return FSRS_W[2] + (FSRS_W[3] - FSRS_W[2]) * (gc - 3);
+    }
+
+    function fsrsD0(g) {
+      return clamp(FSRS_W[4] - Math.exp(FSRS_W[5] * (g - 1)) + 1, 1, 10);
+    }
+
+    /**
+     * Continuous FSRS-6 (C-FSRS-6) 14-day predictive card state.
+     * Unseen = 0.0; rating = 100 * Q * R(14d, S).
+     */
+    function computeFsrsCardState(cardProgOrScores) {
+      const hist = buildChronologicalCardHistory(cardProgOrScores);
+      if (hist.length === 0) {
+        return {
+          rating: 0,
+          quality: 0,
+          stabilityDays: 0,
+          difficulty: FSRS_W[4],
+          r14: 0,
+          count: 0,
+          recentScores: []
+        };
+      }
+
+      let Q = hist[0].score / 100;
+      const g1 = 1 + 3 * Q;
+      let S = fsrsS0(g1);
+      let D = fsrsD0(g1);
+
+      for (let i = 1; i < hist.length; i++) {
+        const dt = Math.max(0, (hist[i].ts - hist[i - 1].ts) / 86400000);
+        const s = hist[i].score;
+        const q = s / 100;
+        const alpha = q >= Q ? 0.65 : 0.70;
+        Q = (1 - alpha) * Q + alpha * q;
+        const g = 1 + 3 * q;
+
+        if (dt < 1.0) {
+          const Ssame = S * Math.exp(FSRS_W[17] * (g - 3 + FSRS_W[18])) * Math.pow(Math.max(S, 1e-4), -FSRS_W[19]);
+          S = s >= 60 ? Math.max(S, Ssame) : Math.min(S, Ssame);
+          D = clamp(D - 0.5 * FSRS_W[6] * (g - 3), 1, 10);
+        } else {
+          const Ri = fsrsRetrievability(dt, S);
+          D = clamp(FSRS_W[7] * fsrsD0(4) + (1 - FSRS_W[7]) * (D - FSRS_W[6] * (g - 3)), 1, 10);
+          const m = g < 3
+            ? (FSRS_W[15] + (1 - FSRS_W[15]) * Math.max(0, g - 2))
+            : (1 + (FSRS_W[16] - 1) * (g - 3));
+          const Sr = S * (1 + Math.exp(FSRS_W[8]) * (11 - D) * Math.pow(Math.max(S, 1e-4), -FSRS_W[9]) * (Math.exp(FSRS_W[10] * (1 - Ri)) - 1) * m);
+          const Sf = FSRS_W[11] * Math.pow(D, -FSRS_W[12]) * (Math.pow(S + 1, FSRS_W[13]) - 1) * Math.exp(FSRS_W[14] * (1 - Ri));
+          const pPass = 1 / (1 + Math.exp(-(s - 55) / 6));
+          S = pPass * Sr + (1 - pPass) * Sf;
+        }
+        S = clamp(S, 0.1, 3650);
+      }
+
+      const r14 = fsrsRetrievability(FSRS_HORIZON_DAYS, S);
+      const rating = clamp(100 * Q * r14, 0, 100);
+      return {
+        rating,
+        quality: Q * 100,
+        stabilityDays: S,
+        difficulty: D,
+        r14,
+        count: hist.length,
+        recentScores: hist.slice(-6).map((h) => h.score)
+      };
+    }
+
+    function computeBaseRating(cardProgOrScores) {
+      return computeFsrsCardState(cardProgOrScores).rating;
     }
 
     function computeDrawWeight(card, cardProg, nowMs = Date.now()) {
-      const rating = computeBaseRating(cardProg?.scores);
+      const rating = computeBaseRating(cardProg);
       const weakness = 0.2 + Math.pow((100 - rating) / 100, 1.45) * 3.0;
       const hasReviewTime = cardProg && typeof cardProg.lastReviewedAt === "number" && Number.isFinite(cardProg.lastReviewedAt);
       const elapsedHours = hasReviewTime
@@ -8798,7 +9296,7 @@
       const cards = getCourse(courseId).cards;
       const unmet = [];
       for (const pid of prereqIds) {
-        const rating = computeBaseRating(progressStore?.[pid]?.scores);
+        const rating = computeBaseRating(progressStore?.[pid]);
         if (rating < PREREQ_UNLOCK_THRESHOLD) {
           const pCard = cards.find((c) => c.id === pid);
           unmet.push({
@@ -9785,7 +10283,10 @@
     let analytics = loadAnalytics();
     let syncMeta = loadSyncMeta();
     let patchNotesDb = loadPatchNotesDb();
+    let gradingDatasetDb = loadGradingDatasetDb();
     let furtherStudyDb = loadFurtherStudyDb();
+    let activeGradeContext = null;
+    let gradingSettingsFilter = "all";
     let all58ViewMode = "all";
     let furtherStudyScope = "all";
     let isSyncInFlight = false;
@@ -9808,6 +10309,9 @@
     let insightsClimbersMode = "climbers";
     let insightsVolRange = "30";
     let insightsWrapWeek = "this";
+    let insightsQuadMode = "raw";
+    let insightsQuadType = "all";
+    let insightsQuadSelectedIdx = null;
     let cardOpenedAtMs = Date.now();
     let currentCardId = 1;
     let activeGradeSeq = 0;
@@ -10129,7 +10633,7 @@
         if (tries > 0) {
           return `${tries} ${tries === 1 ? "try" : "tries"} • No timestamp`;
         }
-        return "0 tries • Seeded (40×15)";
+        return "0 tries • Unseen";
       }
       const hours = Math.max(0, (nowMs - cardProg.lastReviewedAt) / 3600000);
       const ageStr = hours < 1
@@ -10142,7 +10646,7 @@
 
     function renderStats() {
       const cards = getCourse(settings.courseId).cards;
-      const bases = cards.map((c) => computeBaseRating(progress[c.id]?.scores));
+      const bases = cards.map((c) => computeBaseRating(progress[c.id]));
       const avg = cards.length > 0 ? bases.reduce((a, b) => a + b, 0) / cards.length : SEED_VALUE;
       const mastered = bases.filter((r) => r >= 90).length;
       const tries = cards.reduce((sum, c) => sum + (progress[c.id]?.scores?.length || 0), 0);
@@ -10200,7 +10704,7 @@
         if (studyFilters.type === "proof" && !c.requires_proof) return false;
         if (studyFilters.type === "nonproof" && c.requires_proof) return false;
         if (studyFilters.focus === "weak") {
-          const r = computeBaseRating(progressStore?.[c.id]?.scores);
+          const r = computeBaseRating(progressStore?.[c.id]);
           if (r >= 60) return false;
         } else if (studyFilters.focus === "missed") {
           if (!missedTodaySet || !missedTodaySet.has(c.id)) return false;
@@ -10866,11 +11370,13 @@
 
       const hasReviewTs = typeof snap.reviewedAt === "number" && Number.isFinite(snap.reviewedAt) && snap.reviewedAt > 0;
       if (hasReviewTs) {
+        const delKey = makeReviewKey(snap.courseId, snap.cardId, snap.reviewedAt);
         syncMeta.deletedReviews = sanitizeDeletedReviews({
           ...(syncMeta.deletedReviews || {}),
-          [makeReviewKey(snap.courseId, snap.cardId, snap.reviewedAt)]: Date.now()
+          [delKey]: Date.now()
         });
         saveSyncMeta(syncMeta);
+        deleteGradingRecordById(delKey);
       }
 
       const targetStore = snap.courseId === settings.courseId
@@ -10917,6 +11423,7 @@
       }
 
       lastGradeUndoSnapshot = null;
+      activeGradeContext = null;
 
       if (settings.courseId === snap.courseId) {
         progress = targetStore;
@@ -10934,6 +11441,7 @@
           renderProgress();
         }
       }
+      renderGradingDatasetSettings();
 
       scheduleAutoSync();
       showBanner(`Undid grade (${snap.grade.toFixed(1)}/100) for #${snap.cardId}.`, "info");
@@ -11133,9 +11641,9 @@
       const curParked = isCardInFurtherStudy(settings.courseId, card.id);
       const sharePct = !curParked && totalWeight > 0 ? ((curWeight / totalWeight) * 100).toFixed(1) : "0.0";
 
-      const rating = computeBaseRating(cardProg.scores);
+      const fsrs = computeFsrsCardState(cardProg);
+      const rating = fsrs.rating;
       const lenMult = LENGTH_MULTIPLIERS[card.length_tier] ?? 0.85;
-      const slots = buildSlots15(cardProg.scores);
 
       document.getElementById("course-pill").textContent = course.badge;
       document.getElementById("app-title").textContent = course.title;
@@ -11175,8 +11683,9 @@
       if (furtherBanner) furtherBanner.classList.toggle("hidden", !curParked);
       updateFurtherStudyBadge();
 
-      document.getElementById("card-slots").textContent =
-        `15 slots (oldest → newest): ${slots.map((v) => round1(v)).join(", ")}`;
+      document.getElementById("card-slots").textContent = fsrs.count === 0
+        ? "Unseen (0 reviews) • C-FSRS-6 14-day forecast: 0.0 / 100"
+        : `C-FSRS-6 (14d forecast): Quality ${fsrs.quality.toFixed(1)}% • Stability ${fsrs.stabilityDays.toFixed(1)}d • 14d Retention ${(fsrs.r14 * 100).toFixed(1)}% • Recent: ${fsrs.recentScores.map((v) => round1(v)).join(" → ")}`;
 
       const prereqBanner = document.getElementById("card-prereq-banner");
       if (prereqBanner) {
@@ -11234,6 +11743,7 @@
       }
       resetCardHints();
       activeGradeSeq += 1;
+      activeGradeContext = null;
       resetGradeButton();
       const cards = getCourse(settings.courseId).cards;
       const target = cards.find((c) => c.id === cardId) || cards[0];
@@ -11376,7 +11886,7 @@
 
       for (const c of filtered) {
         const cardProg = progress[c.id];
-        const rating = computeBaseRating(cardProg?.scores);
+        const rating = computeBaseRating(cardProg);
         const tries = cardProg?.scores?.length || 0;
         const meta = cardMetaMap.get(c.id);
         const lockBadgeHtml = meta && meta.locked
@@ -11480,7 +11990,7 @@
     function buildGistUploadPayload(dataObj) {
       return {
         schemaVersion: 1,
-        appVersion: "1.6.2",
+        appVersion: "1.7",
         updatedAt: Date.now(),
         deviceId: syncMeta.deviceId,
         courseResets: dataObj.courseResets,
@@ -11490,6 +12000,18 @@
         deletedReviews: dataObj.deletedReviews || {},
         furtherStudy: dataObj.furtherStudy || defaultFurtherStudyDb()
       };
+    }
+
+    async function readGistFileText(fileObj) {
+      if (!fileObj) return "";
+      if (fileObj.truncated && fileObj.raw_url) {
+        const rawResp = await fetch(fileObj.raw_url, { cache: "no-store" });
+        if (!rawResp.ok) {
+          throw new Error(`GitHub Gist raw fetch failed (${rawResp.status})`);
+        }
+        return await rawResp.text();
+      }
+      return typeof fileObj.content === "string" ? fileObj.content : "";
     }
 
     async function syncWithGitHubGist(options = {}) {
@@ -11532,6 +12054,7 @@
 
         if (!gistId) {
           const uploadPayload = buildGistUploadPayload(localData);
+          const gradingUploadPayload = buildGradingDatasetExportObject(gradingDatasetDb);
           const resp = await fetch("https://api.github.com/gists", {
             method: "POST",
             headers,
@@ -11541,6 +12064,9 @@
               files: {
                 [SYNC_GIST_FILENAME]: {
                   content: JSON.stringify(uploadPayload)
+                },
+                [GRADING_DATASET_GIST_FILENAME]: {
+                  content: JSON.stringify(gradingUploadPayload)
                 }
               }
             })
@@ -11579,20 +12105,8 @@
 
         const gistData = await getResp.json();
         const fileObj = gistData?.files?.[SYNC_GIST_FILENAME];
-        let remoteContent = "";
+        const remoteContent = await readGistFileText(fileObj);
         let remoteFileMissing = !fileObj;
-
-        if (fileObj) {
-          if (fileObj.truncated && fileObj.raw_url) {
-            const rawResp = await fetch(fileObj.raw_url, { cache: "no-store" });
-            if (!rawResp.ok) {
-              throw new Error(`GitHub Gist raw fetch failed (${rawResp.status})`);
-            }
-            remoteContent = await rawResp.text();
-          } else {
-            remoteContent = typeof fileObj.content === "string" ? fileObj.content : "";
-          }
-        }
 
         let remotePayload = null;
         if (remoteContent && remoteContent.trim() !== "") {
@@ -11603,6 +12117,20 @@
           }
         } else {
           remoteFileMissing = true;
+        }
+
+        const gradingFileObj = gistData?.files?.[GRADING_DATASET_GIST_FILENAME];
+        const remoteGradingContent = await readGistFileText(gradingFileObj);
+        let remoteGradingMissing = !gradingFileObj;
+        let remoteGradingPayload = null;
+        if (remoteGradingContent && remoteGradingContent.trim() !== "") {
+          try {
+            remoteGradingPayload = JSON.parse(remoteGradingContent);
+          } catch {
+            throw new Error("Remote grading dataset Gist JSON is invalid.");
+          }
+        } else {
+          remoteGradingMissing = true;
         }
 
         const merged = mergeAllCoursesAndAnalytics(localData, remotePayload || {});
@@ -11616,6 +12144,25 @@
         syncMeta.courseResets = merged.courseResets;
         syncMeta.deletedReviews = merged.deletedReviews || {};
         saveSyncMeta(syncMeta);
+
+        // Merge Grading Calibration Dataset independently and propagate undone-review tombstones
+        let mergedGrading = mergeGradingDatasetDb(gradingDatasetDb, remoteGradingPayload || {});
+        const deletedReviewEntries = Object.entries(merged.deletedReviews || {});
+        if (deletedReviewEntries.length > 0) {
+          const nextDeletedIds = { ...(mergedGrading.deletedIds || {}) };
+          for (const [delKey, delTs] of deletedReviewEntries) {
+            if (delTs > (mergedGrading.clearedAt || 0)) {
+              nextDeletedIds[delKey] = Math.max(nextDeletedIds[delKey] || 0, delTs);
+            }
+          }
+          mergedGrading = {
+            ...mergedGrading,
+            deletedIds: nextDeletedIds,
+            records: (mergedGrading.records || []).filter((r) => nextDeletedIds[r.id] === undefined)
+          };
+        }
+        gradingDatasetDb = saveGradingDatasetDb(mergedGrading);
+
         syncDailySnapshots(merged.courses, Date.now());
         updateFurtherStudyBadge();
 
@@ -11632,6 +12179,7 @@
         }
         if (!document.getElementById("view-settings").classList.contains("hidden")) {
           renderPatchNotesSettings();
+          renderGradingDatasetSettings();
         }
 
         const outData = buildSyncDataObject(merged.courseResets, merged.courses, analytics, patchNotesDb, syncMeta.deletedReviews, furtherStudyDb);
@@ -11640,18 +12188,28 @@
           : "";
         const outCanonical = JSON.stringify(outData);
 
+        const outGradingCanonical = JSON.stringify(sanitizeGradingDatasetDb(gradingDatasetDb));
+        const remoteGradingCanonical = remoteGradingPayload
+          ? JSON.stringify(sanitizeGradingDatasetDb(remoteGradingPayload))
+          : "";
+
+        const patchFiles = {};
         if (remoteFileMissing || outCanonical !== remoteCanonical) {
-          const uploadPayload = buildGistUploadPayload(outData);
+          patchFiles[SYNC_GIST_FILENAME] = {
+            content: JSON.stringify(buildGistUploadPayload(outData))
+          };
+        }
+        if (remoteGradingMissing || outGradingCanonical !== remoteGradingCanonical) {
+          patchFiles[GRADING_DATASET_GIST_FILENAME] = {
+            content: JSON.stringify(buildGradingDatasetExportObject(gradingDatasetDb))
+          };
+        }
+
+        if (Object.keys(patchFiles).length > 0) {
           const patchResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
             method: "PATCH",
             headers,
-            body: JSON.stringify({
-              files: {
-                [SYNC_GIST_FILENAME]: {
-                  content: JSON.stringify(uploadPayload)
-                }
-              }
-            })
+            body: JSON.stringify({ files: patchFiles })
           });
           if (!patchResp.ok) {
             const errBody = await patchResp.text().catch(() => "");
@@ -11784,6 +12342,330 @@
       renderPatchNotesSettings();
     }
 
+    function renderGradingDatasetSettings() {
+      const kpiTotal = document.getElementById("settings-grading-kpi-total");
+      const kpiAccurate = document.getElementById("settings-grading-kpi-accurate");
+      const kpiAdjusted = document.getElementById("settings-grading-kpi-adjusted");
+      const kpiBias = document.getElementById("settings-grading-kpi-bias");
+      const countEl = document.getElementById("settings-grading-count");
+      const listEl = document.getElementById("settings-grading-list");
+      const filterAllBtn = document.getElementById("grading-filter-all");
+      const filterAdjBtn = document.getElementById("grading-filter-adjusted");
+
+      const records = gradingDatasetDb.records || [];
+      const adjustedList = records.filter((r) => r.adjusted);
+      const accurateCount = records.length - adjustedList.length;
+
+      if (kpiTotal) kpiTotal.textContent = String(records.length);
+      if (kpiAccurate) kpiAccurate.textContent = String(accurateCount);
+      if (kpiAdjusted) kpiAdjusted.textContent = String(adjustedList.length);
+      if (kpiBias) {
+        if (adjustedList.length === 0) {
+          kpiBias.textContent = "—";
+        } else {
+          const avgBias = adjustedList.reduce((s, r) => s + (Number(r.deltaRaw) || 0), 0) / adjustedList.length;
+          const sign = avgBias > 0 ? "+" : "";
+          kpiBias.textContent = `${sign}${avgBias.toFixed(1)}`;
+        }
+      }
+
+      const activeFilterCls = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition";
+      const idleFilterCls = "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+      if (filterAllBtn) filterAllBtn.className = gradingSettingsFilter === "all" ? activeFilterCls : idleFilterCls;
+      if (filterAdjBtn) filterAdjBtn.className = gradingSettingsFilter === "adjusted" ? activeFilterCls : idleFilterCls;
+
+      const filtered = gradingSettingsFilter === "adjusted" ? adjustedList : records;
+      if (countEl) {
+        countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "record" : "records"}`;
+      }
+      if (!listEl) return;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 italic py-2">${
+          gradingSettingsFilter === "adjusted"
+            ? "No adjusted records yet. Use “Adjust Section Scores” after grading a card whenever AI marks feel off."
+            : "No grading records yet. Grade any flashcard to start building the calibration dataset."
+        }</div>`;
+        return;
+      }
+
+      const preview = filtered.slice(0, 50);
+      const overflowNote = filtered.length > preview.length
+        ? `<div class="text-[11px] text-slate-400 text-center py-1">Showing latest ${preview.length} of ${filtered.length} records (export/copy includes all).</div>`
+        : "";
+
+      listEl.innerHTML = preview.map((r) => {
+        const timeStr = r.reviewedAt ? formatShortDateTime(r.reviewedAt) : "—";
+        const statusPill = r.adjusted
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[10px] font-semibold">✏️ Adjusted</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[10px] font-semibold">✓ Assumed Accurate</span>`;
+        const graderPill = r.grader === "offline"
+          ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">Offline</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-semibold">Gemini</span>`;
+        const cramPill = r.isCram
+          ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 text-[10px] font-semibold">Cram</span>`
+          : "";
+        const deltaSign = r.deltaRaw > 0 ? "+" : "";
+        const scoreLine = r.adjusted
+          ? `AI ${r.aiRawTotal.toFixed(1)} → You <strong class="text-amber-200">${r.userRawTotal.toFixed(1)}</strong> (${deltaSign}${r.deltaRaw.toFixed(1)})${r.hintsUsed > 0 ? ` • Final ${r.userFinalScore.toFixed(1)}` : ""}`
+          : `Score <strong class="text-slate-200">${r.aiFinalScore.toFixed(1)}/100</strong>${r.hintsUsed > 0 ? ` (raw ${r.aiRawTotal.toFixed(1)})` : ""}`;
+        return `
+          <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="font-bold text-sky-300">${escapeHtml(r.courseBadge)} #${r.cardId}</span>
+                  ${graderPill}
+                  ${cramPill}
+                  ${statusPill}
+                  <span class="text-slate-400">${escapeHtml(timeStr)}</span>
+                </div>
+                <div class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(r.cardFront)}</div>
+              </div>
+              <button type="button" data-delete-grading-record="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-[11px] font-semibold text-rose-200 shrink-0 transition">
+                Delete
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-300">${scoreLine}</div>
+            ${r.adjustmentReason ? `<div class="text-[11px] text-amber-200/90 break-words">Note: ${escapeHtml(r.adjustmentReason)}</div>` : ""}
+          </div>
+        `;
+      }).join("") + overflowNote;
+    }
+
+    function deleteGradingRecordFromSettings(recordId) {
+      if (!recordId) return;
+      deleteGradingRecordById(recordId);
+      if (activeGradeContext && activeGradeContext.recordId === recordId) {
+        activeGradeContext = null;
+      }
+      scheduleAutoSync();
+      renderGradingDatasetSettings();
+    }
+
+    function readScoreAdjustInputs(ctx) {
+      const panel = document.getElementById("grade-panel");
+      if (!panel || !ctx) return null;
+      const itemScores = ctx.itemMaxList.map((maxPts, idx) => {
+        const inp = panel.querySelector(`[data-adjust-item-idx="${idx}"]`);
+        const raw = inp ? Number(inp.value) : (ctx.aiItemScores[idx] ?? 0);
+        const clamped = Number.isFinite(raw) ? Math.max(0, Math.min(Number(maxPts) || 0, raw)) : 0;
+        return round1(clamped);
+      });
+      const precInp = document.getElementById("score-adjust-precision");
+      const precRaw = precInp ? Number(precInp.value) : ctx.aiPrecisionScore;
+      const precision = round1(Number.isFinite(precRaw) ? Math.max(0, Math.min(10, precRaw)) : 0);
+      const coreScore = round1(itemScores.reduce((s, v) => s + v, 0));
+      const rawTotal = round1(Math.max(0, Math.min(100, coreScore + precision)));
+      const finalTotal = ctx.hintsUsed > 0
+        ? round1(Math.max(0, Math.min(100, rawTotal * ctx.hintMultiplier)))
+        : rawTotal;
+      const deltaRaw = round1(rawTotal - ctx.aiRawTotal);
+      return { itemScores, precision, coreScore, rawTotal, finalTotal, deltaRaw };
+    }
+
+    function updateScoreAdjustPreview() {
+      const previewEl = document.getElementById("score-adjust-preview");
+      if (!previewEl || !activeGradeContext) return;
+      const calc = readScoreAdjustInputs(activeGradeContext);
+      if (!calc) return;
+      const sign = calc.deltaRaw > 0 ? "+" : "";
+      const deltaCls = calc.deltaRaw > 0 ? "text-emerald-300" : (calc.deltaRaw < 0 ? "text-rose-300" : "text-slate-400");
+      const hintStr = activeGradeContext.hintsUsed > 0
+        ? ` • Final w/ hint ×${activeGradeContext.hintMultiplier.toFixed(2)}: <strong class="text-sky-300">${calc.finalTotal.toFixed(1)}/100</strong>`
+        : "";
+      previewEl.innerHTML = `
+        Core <strong class="text-slate-100">${calc.coreScore.toFixed(1)}/90</strong> +
+        Precision <strong class="text-amber-300">${calc.precision.toFixed(1)}/10</strong> =
+        <strong class="text-white">${calc.rawTotal.toFixed(1)}/100</strong>${hintStr}
+        • <span class="font-semibold ${deltaCls}">Δ ${sign}${calc.deltaRaw.toFixed(1)}</span>
+      `;
+    }
+
+    function applyActiveGradeAdjustment(options = {}) {
+      const resetToAi = Boolean(options.resetToAi);
+      const ctx = activeGradeContext;
+      if (!ctx) return;
+
+      const existing = (gradingDatasetDb.records || []).find((r) => r.id === ctx.recordId);
+      if (!existing) {
+        showBanner("Grading record was removed or cleared; cannot adjust.", "warn");
+        return;
+      }
+
+      const reasonInput = document.getElementById("score-adjust-reason");
+      let newItemScores;
+      let newPrecision;
+      let newCore;
+      let newRawTotal;
+      let newFinalTotal;
+      let deltaRaw;
+      let reasonText = "";
+      let isAdjusted = false;
+
+      if (resetToAi) {
+        newItemScores = [...ctx.aiItemScores];
+        newPrecision = ctx.aiPrecisionScore;
+        newCore = ctx.aiCoreScore;
+        newRawTotal = ctx.aiRawTotal;
+        newFinalTotal = ctx.aiFinalScore;
+        deltaRaw = 0;
+        isAdjusted = false;
+        reasonText = "";
+      } else {
+        const calc = readScoreAdjustInputs(ctx);
+        if (!calc) return;
+        newItemScores = calc.itemScores;
+        newPrecision = calc.precision;
+        newCore = calc.coreScore;
+        newRawTotal = calc.rawTotal;
+        newFinalTotal = calc.finalTotal;
+        deltaRaw = calc.deltaRaw;
+        reasonText = reasonInput ? reasonInput.value.trim() : "";
+
+        const scoresDiffer = Math.abs(newPrecision - ctx.aiPrecisionScore) > 0.01 ||
+          newItemScores.some((v, idx) => Math.abs(v - (ctx.aiItemScores[idx] ?? 0)) > 0.01);
+        isAdjusted = Boolean(scoresDiffer || reasonText.length > 0);
+      }
+
+      const now = Date.now();
+      const updatedRecord = {
+        ...existing,
+        adjusted: isAdjusted,
+        confirmedCorrect: !isAdjusted,
+        userItemScores: newItemScores,
+        userPrecisionScore: newPrecision,
+        userCoreScore: newCore,
+        userRawTotal: newRawTotal,
+        userFinalScore: newFinalTotal,
+        deltaRaw,
+        adjustmentReason: isAdjusted ? reasonText : "",
+        adjustedAt: isAdjusted ? now : null,
+        updatedAt: now
+      };
+      gradingDatasetDb = upsertGradingRecord(updatedRecord);
+
+      let updatedBase = null;
+      if (!ctx.isCram) {
+        const targetStore = ctx.courseId === settings.courseId
+          ? progress
+          : loadProgress(ctx.courseId);
+        const cardProg = targetStore[ctx.cardId] ? sanitizeCardProgress(targetStore[ctx.cardId]) : null;
+        if (cardProg) {
+          const evIdx = cardProg.scoreEvents.findIndex((ev) => ev.ts === ctx.reviewedAt);
+          if (evIdx !== -1) {
+            cardProg.scoreEvents[evIdx].score = newFinalTotal;
+            const legacyCount = Math.max(0, cardProg.scores.length - cardProg.scoreEvents.length);
+            const scoreIdx = legacyCount + evIdx;
+            if (scoreIdx >= 0 && scoreIdx < cardProg.scores.length) {
+              cardProg.scores[scoreIdx] = newFinalTotal;
+            }
+            targetStore[ctx.cardId] = cardProg;
+            saveProgress(ctx.courseId, targetStore);
+            if (ctx.courseId === settings.courseId) {
+              progress = targetStore;
+            }
+          }
+          updatedBase = computeBaseRating(cardProg);
+        }
+
+        const logItem = Array.isArray(analytics.reviewLog)
+          ? analytics.reviewLog.find((e) => e.ts === ctx.reviewedAt && e.courseId === ctx.courseId && e.cardId === ctx.cardId)
+          : null;
+        if (logItem) {
+          logItem.score = newFinalTotal;
+          logItem.rawScore = newRawTotal;
+        }
+        syncDailySnapshots(loadAllCourseProgress(), Date.now(), "snapshot");
+
+        if (
+          lastGradeUndoSnapshot &&
+          lastGradeUndoSnapshot.reviewedAt === ctx.reviewedAt &&
+          lastGradeUndoSnapshot.courseId === ctx.courseId &&
+          lastGradeUndoSnapshot.cardId === ctx.cardId
+        ) {
+          lastGradeUndoSnapshot.grade = newFinalTotal;
+        }
+
+        const rKey = `${ctx.courseId}:${ctx.cardId}`;
+        if (newFinalTotal >= 50) {
+          relearnQueue = relearnQueue.filter((item) => !(item.courseId === ctx.courseId && item.cardId === ctx.cardId));
+        } else {
+          const prevCount = sessionRelearnCounts[rKey] || 0;
+          const alreadyQueued = relearnQueue.some((item) => item.courseId === ctx.courseId && item.cardId === ctx.cardId);
+          if (prevCount < 2 && !alreadyQueued) {
+            relearnQueue.push({
+              courseId: ctx.courseId,
+              cardId: ctx.cardId,
+              dueAfter: 3,
+              retriesDone: prevCount + 1
+            });
+            sessionRelearnCounts[rKey] = prevCount + 1;
+          }
+        }
+      }
+
+      // Update live #grade-panel DOM
+      const panel = document.getElementById("grade-panel");
+      if (panel) {
+        const totalEl = document.getElementById("grade-headline-total");
+        if (totalEl) totalEl.innerHTML = `${newFinalTotal.toFixed(1)}<span class="text-sm text-slate-400">/100</span>`;
+        const subEl = document.getElementById("grade-headline-sub");
+        if (subEl) {
+          subEl.innerHTML = `Core: <strong class="text-slate-200">${newCore.toFixed(1)}/90</strong> • Precision: <strong class="text-amber-300">${newPrecision.toFixed(1)}/10</strong>`;
+        }
+        const hintEl = document.getElementById("grade-headline-hint");
+        if (hintEl && ctx.hintsUsed > 0) {
+          hintEl.textContent = `Hint penalty: ${newRawTotal.toFixed(1)} × ${ctx.hintMultiplier.toFixed(2)} (${ctx.hintsUsed} ${ctx.hintsUsed === 1 ? "hint" : "hints"})`;
+        }
+        const ratingEl = document.getElementById("grade-headline-rating");
+        if (ratingEl && updatedBase !== null) {
+          ratingEl.textContent = `Rating: ${updatedBase.toFixed(1)}`;
+        }
+        ctx.itemMaxList.forEach((maxPts, idx) => {
+          const badge = panel.querySelector(`[data-rubric-score-idx="${idx}"]`);
+          if (badge) badge.textContent = `${newItemScores[idx].toFixed(1)} / ${Number(maxPts).toFixed(1)}`;
+          const inp = panel.querySelector(`[data-adjust-item-idx="${idx}"]`);
+          if (inp) inp.value = newItemScores[idx].toFixed(1);
+        });
+        const precBadge = document.getElementById("grade-precision-score-badge");
+        if (precBadge) precBadge.textContent = `${newPrecision.toFixed(1)} / 10.0`;
+        const precInp = document.getElementById("score-adjust-precision");
+        if (precInp) precInp.value = newPrecision.toFixed(1);
+        if (reasonInput && resetToAi) reasonInput.value = "";
+
+        const statusBadge = document.getElementById("score-adjust-badge");
+        if (statusBadge) {
+          statusBadge.className = isAdjusted
+            ? "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[11px] font-semibold"
+            : "px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold";
+          statusBadge.textContent = isAdjusted ? "✏️ Adjusted by You" : "✓ Assumed Accurate";
+        }
+        const resetBtn = document.getElementById("btn-reset-score-adjust");
+        if (resetBtn) resetBtn.classList.toggle("hidden", !isAdjusted);
+        const statusMsg = document.getElementById("score-adjust-status");
+        if (statusMsg) {
+          statusMsg.className = "text-xs text-emerald-300";
+          statusMsg.textContent = resetToAi
+            ? "Reset to original AI score ✓"
+            : (isAdjusted ? "Saved score calibration & updated rating ✓" : "Matches AI score (Assumed Accurate) ✓");
+        }
+        updateScoreAdjustPreview();
+      }
+
+      if (!ctx.isCram) {
+        renderStudy();
+        if (!document.getElementById("view-all58").classList.contains("hidden")) {
+          renderAll58List();
+        }
+        if (!document.getElementById("view-progress").classList.contains("hidden")) {
+          renderProgress();
+        }
+      }
+      renderGradingDatasetSettings();
+      scheduleAutoSync();
+    }
+
     function syncSettingsForm() {
       document.getElementById("set-course").value = settings.courseId;
       document.getElementById("set-model").value = settings.model;
@@ -11800,7 +12682,10 @@
       document.getElementById("reset-confirm-box").classList.add("hidden");
       const clearPatchBox = document.getElementById("clear-patch-confirm-box");
       if (clearPatchBox) clearPatchBox.classList.add("hidden");
+      const clearGradingBox = document.getElementById("clear-grading-confirm-box");
+      if (clearGradingBox) clearGradingBox.classList.add("hidden");
       renderPatchNotesSettings();
+      renderGradingDatasetSettings();
     }
 
     function formatScorePointTooltip(pt) {
@@ -12731,7 +13616,7 @@
             continue;
           }
           studiedCount += 1;
-          const rating = computeBaseRating(scores);
+          const rating = computeBaseRating(cardProg);
           let bIdx;
           if (rating < 40) {
             bIdx = 0;
@@ -13435,13 +14320,25 @@
       return { directBlocked, transitiveBlocked: visited.size };
     }
 
-    function computeMinScoreNext(scores) {
-      const slots = buildSlots15(scores);
-      let weightedSumOlder14 = 0;
-      for (let k = 0; k < SLOTS_COUNT - 1; k++) {
-        weightedSumOlder14 += (k + 1) * slots[k + 1];
+    function computeMinScoreNext(cardProg, nowMs = Date.now()) {
+      const hist = buildChronologicalCardHistory(cardProg);
+      const safeNow = typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+      const baseLastTs = hist.length > 0 ? hist[hist.length - 1].ts : safeNow;
+      const nextTs = Math.max(safeNow, baseLastTs);
+      if (computeBaseRating([...hist, { ts: nextTs, score: 100 }]) < PREREQ_UNLOCK_THRESHOLD) {
+        return 101;
       }
-      return Math.ceil((PREREQ_UNLOCK_THRESHOLD * 120 - weightedSumOlder14) / SLOTS_COUNT);
+      let lo = 0;
+      let hi = 100;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (computeBaseRating([...hist, { ts: nextTs, score: mid }]) >= PREREQ_UNLOCK_THRESHOLD) {
+          hi = mid;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      return lo;
     }
 
     function computeMedian(nums) {
@@ -13534,10 +14431,10 @@
           if (isCardLocked(cid, c.id, store)) continue;
           const reach = computeDownstreamReach(c.id, revMap);
           if (reach.transitiveBlocked <= 0) continue;
-          const scores = store?.[c.id]?.scores || [];
-          const rating = computeBaseRating(scores);
+          const cardProg = store?.[c.id];
+          const rating = computeBaseRating(cardProg);
           if (rating < PREREQ_UNLOCK_THRESHOLD) {
-            const minScoreNext = computeMinScoreNext(scores);
+            const minScoreNext = computeMinScoreNext(cardProg);
             bottlenecks.push({
               courseId: cid,
               badge: course.badge,
@@ -13648,9 +14545,10 @@
         let seen = 0;
         let locked = 0;
         for (const c of list) {
-          const scores = matrixStore?.[c.id]?.scores;
+          const cardProg = matrixStore?.[c.id];
+          const scores = cardProg?.scores;
           if (Array.isArray(scores) && scores.length > 0) seen += 1;
-          sumRating += computeBaseRating(scores);
+          sumRating += computeBaseRating(cardProg);
           if (isCardLocked(matrixCid, c.id, matrixStore)) locked += 1;
         }
         const meanRating = list.length > 0 ? sumRating / list.length : SEED_VALUE;
@@ -13685,6 +14583,277 @@
       }).join("");
     }
 
+    function renderFluencyQuadrant(cardLookup, logs) {
+      const host = document.getElementById("ins-fluency-quadrant");
+      if (!host) return;
+
+      const validLogs = [];
+      for (const e of logs) {
+        const dur = Number(e?.durationMs);
+        const score = Number(e?.score);
+        if (!Number.isFinite(dur) || dur <= 0 || !Number.isFinite(score)) continue;
+        const card = cardLookup[e.courseId]?.get(e.cardId);
+        if (!card) continue;
+        const isProof = Boolean(card.requires_proof);
+        if (insightsQuadType === "proof" && !isProof) continue;
+        if (insightsQuadType === "def" && isProof) continue;
+        validLogs.push({
+          log: e,
+          card,
+          durationMs: dur,
+          score: Math.max(0, Math.min(100, score)),
+          tier: (card.length_tier === "short" || card.length_tier === "long") ? card.length_tier : "medium"
+        });
+      }
+
+      const activeBtnCls = "px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold transition";
+      const idleBtnCls = "px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800 text-[11px] font-semibold transition";
+
+      const headerHtml = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Speed vs. Accuracy Fluency Quadrant</h3>
+            <p class="text-[11px] text-slate-400">Spot impulsive rushing vs. analysis paralysis across timed attempts</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center gap-0.5 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Quadrant X-axis mode">
+              <button type="button" data-quad-mode="raw" class="${insightsQuadMode === "raw" ? activeBtnCls : idleBtnCls}">Raw Time</button>
+              <button type="button" data-quad-mode="tier" class="${insightsQuadMode === "tier" ? activeBtnCls : idleBtnCls}">Tier-Normalized</button>
+            </div>
+            <div class="flex items-center gap-0.5 bg-slate-900 border border-slate-800 rounded-xl p-0.5" role="group" aria-label="Quadrant card type filter">
+              <button type="button" data-quad-type="all" class="${insightsQuadType === "all" ? activeBtnCls : idleBtnCls}">All</button>
+              <button type="button" data-quad-type="proof" class="${insightsQuadType === "proof" ? activeBtnCls : idleBtnCls}">Proofs</button>
+              <button type="button" data-quad-type="def" class="${insightsQuadType === "def" ? activeBtnCls : idleBtnCls}">Definitions</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (validLogs.length === 0) {
+        insightsQuadSelectedIdx = null;
+        host.innerHTML = `
+          ${headerHtml}
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800/80 p-4 text-xs text-slate-400 text-center">
+            No timed reviews match this filter yet — grade a card with time tracked to plot the quadrant.
+          </div>
+        `;
+        return;
+      }
+
+      const overallMedMs = computeMedian(validLogs.map((v) => v.durationMs)) || 30000;
+      const tierBuckets = { short: [], medium: [], long: [] };
+      for (const item of validLogs) {
+        tierBuckets[item.tier].push(item.durationMs);
+      }
+      const tierMedians = {
+        short: computeMedian(tierBuckets.short) || overallMedMs,
+        medium: computeMedian(tierBuckets.medium) || overallMedMs,
+        long: computeMedian(tierBuckets.long) || overallMedMs
+      };
+
+      const rawMedianSec = Math.max(1, overallMedMs / 1000);
+      const xSplit = insightsQuadMode === "tier" ? 1.0 : rawMedianSec;
+      const ySplit = 80;
+
+      const sortedChrono = validLogs.slice().sort((a, b) => (a.log.ts || 0) - (b.log.ts || 0));
+      const allPoints = sortedChrono.map((item) => {
+        const tierMult = item.durationMs / Math.max(1, tierMedians[item.tier]);
+        const xVal = insightsQuadMode === "tier" ? tierMult : (item.durationMs / 1000);
+        const fast = xVal <= xSplit;
+        const high = item.score >= ySplit;
+        let quadKey;
+        let quadLabel;
+        let quadColor;
+        let quadBadgeCls;
+        if (fast && high) {
+          quadKey = "instinctive";
+          quadLabel = "Instinctive Mastery";
+          quadColor = "#10b981";
+          quadBadgeCls = "bg-emerald-500/15 border-emerald-400/35 text-emerald-300";
+        } else if (!fast && high) {
+          quadKey = "deep";
+          quadLabel = "Deep Grind";
+          quadColor = "#38bdf8";
+          quadBadgeCls = "bg-sky-500/15 border-sky-400/35 text-sky-300";
+        } else if (fast && !high) {
+          quadKey = "rush";
+          quadLabel = "Impulsive Rush";
+          quadColor = "#f59e0b";
+          quadBadgeCls = "bg-amber-500/15 border-amber-400/35 text-amber-300";
+        } else {
+          quadKey = "paralysis";
+          quadLabel = "Analysis Paralysis";
+          quadColor = "#f43f5e";
+          quadBadgeCls = "bg-rose-500/15 border-rose-400/35 text-rose-300";
+        }
+        return {
+          courseId: item.log.courseId,
+          badge: getCourse(item.log.courseId).badge,
+          cardId: item.card.id,
+          front: item.card.front,
+          tier: item.tier,
+          ts: item.log.ts || 0,
+          durationMs: item.durationMs,
+          score: item.score,
+          tierMult,
+          x: xVal,
+          fast,
+          quadKey,
+          quadLabel,
+          quadColor,
+          quadBadgeCls
+        };
+      });
+
+      const counts = { instinctive: 0, deep: 0, rush: 0, paralysis: 0 };
+      let fastSum = 0;
+      let fastCount = 0;
+      let slowSum = 0;
+      let slowCount = 0;
+      for (const p of allPoints) {
+        counts[p.quadKey] += 1;
+        if (p.fast) {
+          fastSum += p.score;
+          fastCount += 1;
+        } else {
+          slowSum += p.score;
+          slowCount += 1;
+        }
+      }
+
+      const sortedX = allPoints.map((p) => p.x).sort((a, b) => a - b);
+      const p95 = computeQuantile(sortedX, 0.95) ?? xSplit;
+      const xMax = Math.max(xSplit * 2.2, p95, insightsQuadMode === "tier" ? 2.2 : 10);
+
+      const plotted = allPoints.slice(-300);
+      if (insightsQuadSelectedIdx !== null && !plotted[insightsQuadSelectedIdx]) {
+        insightsQuadSelectedIdx = null;
+      }
+
+      const W = 560;
+      const H = 270;
+      const padL = 40;
+      const padR = 16;
+      const padT = 16;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const toX = (xv) => padL + (Math.min(xMax, Math.max(0, xv)) / xMax) * plotW;
+      const toY = (yv) => padT + plotH - (Math.max(0, Math.min(100, yv)) / 100) * plotH;
+
+      const xSplitPx = toX(xSplit);
+      const ySplitPx = toY(ySplit);
+      const leftW = Math.max(0, xSplitPx - padL);
+      const rightW = Math.max(0, padL + plotW - xSplitPx);
+      const topH = Math.max(0, ySplitPx - padT);
+      const botH = Math.max(0, padT + plotH - ySplitPx);
+
+      const dotsHtml = plotted.map((p, idx) => {
+        const cx = toX(p.x).toFixed(1);
+        const cy = toY(p.score).toFixed(1);
+        const isSel = insightsQuadSelectedIdx === idx;
+        return `<circle class="cursor-pointer" data-quad-idx="${idx}" cx="${cx}" cy="${cy}" r="${isSel ? 6 : 3.8}" fill="${p.quadColor}" fill-opacity="${isSel ? "1" : "0.78"}" stroke="${isSel ? "#ffffff" : "#020617"}" stroke-width="${isSel ? "2" : "0.9"}" />`;
+      }).join("");
+
+      const xSplitLabel = insightsQuadMode === "tier"
+        ? "1.0× med"
+        : formatDurationMs(xSplit * 1000);
+      const xMaxLabel = insightsQuadMode === "tier"
+        ? `${xMax.toFixed(1)}×`
+        : formatDurationMs(xMax * 1000);
+
+      const yTicks = [0, 50, 80, 100].map((v) => {
+        const py = toY(v).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${py}" x2="${padL + plotW}" y2="${py}" stroke="rgba(148,163,184,0.12)" stroke-width="1" />
+          <text x="${padL - 6}" y="${Number(py) + 3}" text-anchor="end" fill="#94a3b8" font-size="10">${v}</text>
+        `;
+      }).join("");
+
+      const totalN = allPoints.length;
+      const pctStr = (cnt) => totalN > 0 ? `${((cnt / totalN) * 100).toFixed(0)}%` : "0%";
+      const quadTiles = [
+        { key: "instinctive", label: "Instinctive Mastery", desc: "Fast + ≥80", cls: "border-emerald-500/35 bg-emerald-950/20 text-emerald-300" },
+        { key: "deep", label: "Deep Grind", desc: "Slow + ≥80", cls: "border-sky-500/35 bg-sky-950/20 text-sky-300" },
+        { key: "rush", label: "Impulsive Rush", desc: "Fast + <80", cls: "border-amber-500/35 bg-amber-950/20 text-amber-300" },
+        { key: "paralysis", label: "Analysis Paralysis", desc: "Slow + <80", cls: "border-rose-500/35 bg-rose-950/20 text-rose-300" }
+      ].map((q) => `
+        <div class="rounded-xl border ${q.cls} px-2.5 py-2">
+          <div class="text-[10px] font-bold truncate">${q.label}</div>
+          <div class="flex items-baseline justify-between mt-0.5">
+            <span class="text-sm font-extrabold text-white">${counts[q.key]}</span>
+            <span class="text-[10px] text-slate-300">${pctStr(counts[q.key])} • ${q.desc}</span>
+          </div>
+        </div>
+      `).join("");
+
+      const fastAvg = fastCount > 0 ? fastSum / fastCount : null;
+      const slowAvg = slowCount > 0 ? slowSum / slowCount : null;
+      let insightMsg = "";
+      if (fastAvg !== null && slowAvg !== null) {
+        const diff = fastAvg - slowAvg;
+        let diagnosis = "Balanced pace — speed and accuracy are well-aligned.";
+        if (diff < -5) {
+          diagnosis = "Slowing down slightly pays off: rushed answers drop substantially.";
+        } else if (diff > 5) {
+          diagnosis = "Fast recall is strongest; lingering longer correlates with overthinking or stuck steps.";
+        }
+        insightMsg = `Fast (≤ ${xSplitLabel}): <strong class="text-white">${fastAvg.toFixed(1)}</strong> avg (${fastCount}) vs. Slow (&gt; ${xSplitLabel}): <strong class="text-white">${slowAvg.toFixed(1)}</strong> avg (${slowCount}) — ${diagnosis}`;
+      } else {
+        insightMsg = `${totalN} timed ${totalN === 1 ? "attempt" : "attempts"} plotted${totalN > plotted.length ? ` (showing latest ${plotted.length} dots)` : ""}.`;
+      }
+
+      const sel = insightsQuadSelectedIdx !== null ? plotted[insightsQuadSelectedIdx] : null;
+      const detailHtml = sel
+        ? `
+          <div id="ins-quad-detail" class="rounded-xl bg-slate-900/95 border border-slate-700/90 p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 font-bold">${escapeHtml(sel.badge)} #${sel.cardId}</span>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${sel.quadBadgeCls}">${sel.quadLabel}</span>
+                <span class="text-slate-400">${escapeHtml(sel.ts ? formatShortDateTime(sel.ts) : "—")}</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(sel.front)}</div>
+              <div class="text-[11px] text-slate-300">
+                Score: <strong class="text-white">${sel.score.toFixed(1)}/100</strong> •
+                Time: <strong class="text-white">${formatDurationMs(sel.durationMs)}</strong>
+                (${sel.tierMult.toFixed(2)}× ${sel.tier} median)
+              </div>
+            </div>
+            <button type="button" data-open-course="${escapeHtml(sel.courseId)}" data-open-card="${sel.cardId}" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shrink-0 transition">
+              Open Card
+            </button>
+          </div>
+        `
+        : `<div id="ins-quad-detail" class="rounded-xl bg-slate-900/60 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">Tap any dot to inspect that attempt and jump straight to the card.</div>`;
+
+      host.innerHTML = `
+        ${headerHtml}
+        <div class="w-full overflow-hidden rounded-xl bg-slate-900/70 border border-slate-800/80 p-2">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block select-none" role="img" aria-label="Speed vs Accuracy Fluency Quadrant scatter plot">
+            <rect x="${padL}" y="${padT}" width="${leftW.toFixed(1)}" height="${topH.toFixed(1)}" fill="rgba(16,185,129,0.08)" />
+            <rect x="${xSplitPx.toFixed(1)}" y="${padT}" width="${rightW.toFixed(1)}" height="${topH.toFixed(1)}" fill="rgba(56,189,248,0.08)" />
+            <rect x="${padL}" y="${ySplitPx.toFixed(1)}" width="${leftW.toFixed(1)}" height="${botH.toFixed(1)}" fill="rgba(245,158,11,0.08)" />
+            <rect x="${xSplitPx.toFixed(1)}" y="${ySplitPx.toFixed(1)}" width="${rightW.toFixed(1)}" height="${botH.toFixed(1)}" fill="rgba(244,63,94,0.08)" />
+            ${yTicks}
+            <line x1="${xSplitPx.toFixed(1)}" y1="${padT}" x2="${xSplitPx.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.55)" stroke-dasharray="4 3" stroke-width="1.2" />
+            <line x1="${padL}" y1="${ySplitPx.toFixed(1)}" x2="${padL + plotW}" y2="${ySplitPx.toFixed(1)}" stroke="rgba(148,163,184,0.55)" stroke-dasharray="4 3" stroke-width="1.2" />
+            <text x="${padL + 6}" y="${padT + 13}" fill="#6ee7b7" font-size="9.5" font-weight="700" opacity="0.85">Instinctive Mastery</text>
+            <text x="${padL + plotW - 6}" y="${padT + 13}" text-anchor="end" fill="#7dd3fc" font-size="9.5" font-weight="700" opacity="0.85">Deep Grind</text>
+            <text x="${padL + 6}" y="${padT + plotH - 6}" fill="#fcd34d" font-size="9.5" font-weight="700" opacity="0.85">Impulsive Rush</text>
+            <text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" fill="#fda4af" font-size="9.5" font-weight="700" opacity="0.85">Analysis Paralysis</text>
+            ${dotsHtml}
+            <text x="${padL}" y="${H - 10}" fill="#94a3b8" font-size="10">0</text>
+            <text x="${xSplitPx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="600">${escapeHtml(xSplitLabel)}</text>
+            <text x="${padL + plotW}" y="${H - 10}" text-anchor="end" fill="#94a3b8" font-size="10">${escapeHtml(xMaxLabel)}+</text>
+          </svg>
+        </div>
+        ${detailHtml}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${quadTiles}</div>
+        <div class="text-[11px] text-slate-300 leading-relaxed">${insightMsg}${totalN > plotted.length ? ` <span class="text-slate-400">(Plot shows latest ${plotted.length} of ${totalN}.)</span>` : ""}</div>
+      `;
+    }
+
     function renderInsightsFluency(allStores) {
       const proofHost = document.getElementById("ins-proof-split");
       const voiceHost = document.getElementById("ins-voice-typed");
@@ -13692,6 +14861,7 @@
 
       const cardLookup = buildCardLookupByCourse();
       const logs = Array.isArray(analytics.reviewLog) ? analytics.reviewLog : [];
+      renderFluencyQuadrant(cardLookup, logs);
 
       const mkBucket = () => ({ total: 0, seen: 0, ratingSum: 0, revCount: 0, gradeSum: 0, durations: [] });
       const globalProof = mkBucket();
@@ -13710,8 +14880,9 @@
           const isProof = Boolean(c.requires_proof);
           const g = isProof ? globalProof : globalDef;
           const p = isProof ? perCourseSplit[cid].proof : perCourseSplit[cid].def;
-          const scores = store?.[c.id]?.scores;
-          const rating = computeBaseRating(scores);
+          const cardProg = store?.[c.id];
+          const scores = cardProg?.scores;
+          const rating = computeBaseRating(cardProg);
           const hasSeen = Array.isArray(scores) && scores.length > 0;
 
           g.total += 1;
@@ -13954,10 +15125,11 @@
         const course = getCourse(cid);
         const store = allStores?.[cid] || {};
         for (const c of course.cards) {
-          const scores = store?.[c.id]?.scores;
+          const cardProg = store?.[c.id];
+          const scores = cardProg?.scores;
           if (!Array.isArray(scores) || scores.length < 3) continue;
           const n = scores.length;
-          const rating = computeBaseRating(scores);
+          const rating = computeBaseRating(cardProg);
           const early = (scores[0] + scores[1]) / 2;
           const recent = (scores[n - 2] + scores[n - 1]) / 2;
           const delta = recent - early;
@@ -14798,6 +15970,37 @@
         scheduleAutoSync();
         renderInsightsLab(loadAllCourseProgress(), Date.now());
       });
+      document.getElementById("ins-fluency-quadrant").addEventListener("click", (ev) => {
+        const modeBtn = ev.target?.closest?.("[data-quad-mode]");
+        if (modeBtn) {
+          const mode = modeBtn.getAttribute("data-quad-mode");
+          if (mode === "raw" || mode === "tier") {
+            insightsQuadMode = mode;
+            insightsQuadSelectedIdx = null;
+            renderFluencyQuadrant(buildCardLookupByCourse(), Array.isArray(analytics.reviewLog) ? analytics.reviewLog : []);
+          }
+          return;
+        }
+        const typeBtn = ev.target?.closest?.("[data-quad-type]");
+        if (typeBtn) {
+          const tp = typeBtn.getAttribute("data-quad-type");
+          if (tp === "all" || tp === "proof" || tp === "def") {
+            insightsQuadType = tp;
+            insightsQuadSelectedIdx = null;
+            renderFluencyQuadrant(buildCardLookupByCourse(), Array.isArray(analytics.reviewLog) ? analytics.reviewLog : []);
+          }
+          return;
+        }
+        const dotEl = ev.target?.closest?.("[data-quad-idx]");
+        if (dotEl) {
+          const idx = Number(dotEl.getAttribute("data-quad-idx"));
+          if (Number.isInteger(idx) && idx >= 0) {
+            insightsQuadSelectedIdx = insightsQuadSelectedIdx === idx ? null : idx;
+            renderFluencyQuadrant(buildCardLookupByCourse(), Array.isArray(analytics.reviewLog) ? analytics.reviewLog : []);
+          }
+        }
+      });
+
       document.getElementById("prog-insights-card").addEventListener("click", (ev) => {
         const openBtn = ev.target?.closest?.("[data-open-course][data-open-card]");
         if (openBtn) {
@@ -14890,11 +16093,107 @@
         returnBannerBtn.addEventListener("click", handleReturnFromFurther);
       }
 
-      document.getElementById("grade-panel").addEventListener("click", (ev) => {
+      const gradePanelEl = document.getElementById("grade-panel");
+      gradePanelEl.addEventListener("click", (ev) => {
         const undoBtn = ev.target?.closest?.("#btn-undo-grade");
         if (undoBtn) {
           ev.preventDefault();
           undoLastGrade();
+          return;
+        }
+        const toggleBtn = ev.target?.closest?.("#btn-toggle-score-adjust");
+        if (toggleBtn) {
+          const drawer = document.getElementById("score-adjust-drawer");
+          if (drawer) {
+            const willOpen = drawer.classList.contains("hidden");
+            drawer.classList.toggle("hidden", !willOpen);
+            toggleBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+            toggleBtn.textContent = willOpen ? "Hide Adjustment" : "✏️ Adjust Section Scores";
+            if (willOpen) updateScoreAdjustPreview();
+          }
+          return;
+        }
+        const setItemBtn = ev.target?.closest?.("[data-adjust-set-idx][data-adjust-val]");
+        if (setItemBtn) {
+          const idx = setItemBtn.getAttribute("data-adjust-set-idx");
+          const val = Number(setItemBtn.getAttribute("data-adjust-val"));
+          const inp = gradePanelEl.querySelector(`[data-adjust-item-idx="${idx}"]`);
+          if (inp && Number.isFinite(val)) {
+            inp.value = val.toFixed(1);
+            updateScoreAdjustPreview();
+          }
+          return;
+        }
+        const setPrecBtn = ev.target?.closest?.("[data-adjust-set-prec]");
+        if (setPrecBtn) {
+          const val = Number(setPrecBtn.getAttribute("data-adjust-set-prec"));
+          const inp = document.getElementById("score-adjust-precision");
+          if (inp && Number.isFinite(val)) {
+            inp.value = val.toFixed(1);
+            updateScoreAdjustPreview();
+          }
+          return;
+        }
+        const applyBtn = ev.target?.closest?.("#btn-apply-score-adjust");
+        if (applyBtn) {
+          applyActiveGradeAdjustment({ resetToAi: false });
+          return;
+        }
+        const resetBtn = ev.target?.closest?.("#btn-reset-score-adjust");
+        if (resetBtn) {
+          applyActiveGradeAdjustment({ resetToAi: true });
+          return;
+        }
+        const saveQNoteBtn = ev.target?.closest?.("#btn-save-q-patch-note");
+        if (saveQNoteBtn && activeGradeContext) {
+          const inputEl = document.getElementById("q-patch-note-input");
+          const statusEl = document.getElementById("q-patch-note-status");
+          const countEl = document.getElementById("q-patch-note-count");
+          const noteText = inputEl ? inputEl.value.trim() : "";
+          if (!noteText) {
+            if (statusEl) {
+              statusEl.className = "text-xs text-amber-300";
+              statusEl.textContent = "Write a note before saving.";
+            }
+            return;
+          }
+          const rec = (gradingDatasetDb.records || []).find((r) => r.id === activeGradeContext.recordId);
+          const curGrade = rec ? rec.userFinalScore : activeGradeContext.aiFinalScore;
+          const curRawGrade = rec ? rec.userRawTotal : activeGradeContext.aiRawTotal;
+          const entry = sanitizeQuestionPatchNote({
+            id: makePatchNoteId("qn"),
+            createdAt: Date.now(),
+            courseId: activeGradeContext.courseId,
+            courseBadge: getCourse(activeGradeContext.courseId).badge,
+            cardId: activeGradeContext.cardId,
+            cardFront: activeGradeContext.card.front,
+            grade: curGrade,
+            rawGrade: curRawGrade,
+            hintsUsed: activeGradeContext.hintsUsed,
+            answer: activeGradeContext.answerText || "",
+            note: noteText
+          });
+          if (!entry) return;
+          patchNotesDb = savePatchNotesDb({
+            ...patchNotesDb,
+            questionNotes: [entry, ...(patchNotesDb.questionNotes || [])]
+          });
+          scheduleAutoSync();
+          if (inputEl) inputEl.value = "";
+          if (countEl) countEl.textContent = `${patchNotesDb.questionNotes.length} saved`;
+          if (statusEl) {
+            statusEl.className = "text-xs text-emerald-300";
+            statusEl.textContent = "Saved to Patch Notes DB ✓";
+          }
+          if (!document.getElementById("view-settings").classList.contains("hidden")) {
+            renderPatchNotesSettings();
+          }
+        }
+      });
+
+      gradePanelEl.addEventListener("input", (ev) => {
+        if (ev.target?.matches?.("[data-adjust-item-idx], #score-adjust-precision")) {
+          updateScoreAdjustPreview();
         }
       });
 
@@ -15270,13 +16569,61 @@
           res.total = finalTotal;
 
           const reviewedAt = Date.now();
+          const recordId = makeReviewKey(reqCourseId, reqCardId, reviewedAt);
+          const gradingRecord = sanitizeGradingRecord({
+            id: recordId,
+            reviewedAt,
+            updatedAt: reviewedAt,
+            courseId: reqCourseId,
+            courseBadge: getCourse(reqCourseId).badge,
+            cardId: reqCardId,
+            section: card.section,
+            cardFront: card.front,
+            requiresProof: Boolean(card.requires_proof),
+            lengthTier: card.length_tier || "medium",
+            itemMaxList: res.itemMaxList,
+            studentAnswer: answerText,
+            inputMode: reqInputMode,
+            durationMs: reqDurationMs,
+            hintsUsed: reqHintsUsed,
+            hintMultiplier,
+            hints: [...currentCardHints],
+            isCram: reqIsCram,
+            grader: res.engine === "Offline Evaluator" ? "offline" : "gemini",
+            engine: res.engine,
+            aiItemScores: res.itemAllocations,
+            aiPrecisionScore: res.precision,
+            aiCoreScore: res.coreScore,
+            aiRawTotal: res.rawTotal,
+            aiFinalScore: res.total,
+            aiItemReasons: res.reasons,
+            aiPrecisionReason: res.precisionReason,
+            aiSummary: res.summary,
+            aiMissingNotes: res.missingNotes,
+            adjusted: false,
+            confirmedCorrect: true,
+            userItemScores: [...res.itemAllocations],
+            userPrecisionScore: res.precision,
+            userCoreScore: res.coreScore,
+            userRawTotal: res.rawTotal,
+            userFinalScore: res.total,
+            deltaRaw: 0,
+            adjustmentReason: "",
+            adjustedAt: null
+          });
+          if (gradingRecord) {
+            gradingDatasetDb = upsertGradingRecord(gradingRecord);
+            renderGradingDatasetSettings();
+          }
+
           let updatedBase;
           let prevBase;
           let newlyUnlocked = [];
 
           if (reqIsCram) {
             const curStore = settings.courseId === reqCourseId ? progress : loadProgress(reqCourseId);
-            updatedBase = computeBaseRating(curStore[reqCardId]?.scores);
+            updatedBase = computeBaseRating(curStore[reqCardId]);
+            scheduleAutoSync();
           } else {
             const preStore = settings.courseId === reqCourseId ? progress : loadProgress(reqCourseId);
             const undoSnap = {
@@ -15293,7 +16640,7 @@
             };
 
             if (settings.courseId === reqCourseId) {
-              prevBase = computeBaseRating(progress[reqCardId]?.scores);
+              prevBase = computeBaseRating(progress[reqCardId]);
               const wasLockedSet = new Set(
                 cards.filter((c) => isCardLocked(reqCourseId, c.id, progress)).map((c) => c.id)
               );
@@ -15303,13 +16650,13 @@
               progress[reqCardId].scoreEvents.push({ ts: reviewedAt, score: res.total });
               progress[reqCardId].lastReviewedAt = reviewedAt;
               saveProgress(reqCourseId, progress);
-              updatedBase = computeBaseRating(progress[reqCardId].scores);
+              updatedBase = computeBaseRating(progress[reqCardId]);
               if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
                 newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, progress));
               }
             } else {
               const otherProgress = loadProgress(reqCourseId);
-              prevBase = computeBaseRating(otherProgress[reqCardId]?.scores);
+              prevBase = computeBaseRating(otherProgress[reqCardId]);
               const wasLockedSet = new Set(
                 cards.filter((c) => isCardLocked(reqCourseId, c.id, otherProgress)).map((c) => c.id)
               );
@@ -15319,7 +16666,7 @@
               otherProgress[reqCardId].scoreEvents.push({ ts: reviewedAt, score: res.total });
               otherProgress[reqCardId].lastReviewedAt = reviewedAt;
               saveProgress(reqCourseId, otherProgress);
-              updatedBase = computeBaseRating(otherProgress[reqCardId].scores);
+              updatedBase = computeBaseRating(otherProgress[reqCardId]);
               if (prevBase < PREREQ_UNLOCK_THRESHOLD && updatedBase >= PREREQ_UNLOCK_THRESHOLD) {
                 newlyUnlocked = cards.filter((c) => wasLockedSet.has(c.id) && !isCardLocked(reqCourseId, c.id, otherProgress));
               }
@@ -15368,6 +16715,24 @@
           }
 
           if (settings.courseId === reqCourseId && currentCardId === reqCardId && reqSeq === activeGradeSeq) {
+            activeGradeContext = {
+              recordId,
+              courseId: reqCourseId,
+              cardId: reqCardId,
+              reviewedAt,
+              isCram: reqIsCram,
+              card,
+              answerText,
+              itemMaxList: [...res.itemMaxList],
+              hintsUsed: reqHintsUsed,
+              hintMultiplier,
+              aiItemScores: [...res.itemAllocations],
+              aiPrecisionScore: res.precision,
+              aiCoreScore: res.coreScore,
+              aiRawTotal: res.rawTotal,
+              aiFinalScore: res.total
+            };
+
             const panel = document.getElementById("grade-panel");
             panel.classList.remove("hidden");
 
@@ -15381,16 +16746,38 @@
                 <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1">
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-bold text-slate-200">${escapeHtml(label)}: <span class="font-normal text-slate-300">${escapeHtml(pt)}</span></span>
-                    <span class="font-bold text-sky-300 shrink-0">${earned.toFixed(1)} / ${Number(maxPts).toFixed(1)}</span>
+                    <span data-rubric-score-idx="${idx}" class="font-bold text-sky-300 shrink-0">${earned.toFixed(1)} / ${Number(maxPts).toFixed(1)}</span>
                   </div>
                   <p class="text-xs text-slate-400">${escapeHtml(res.reasons[idx] || "")}</p>
                 </div>
               `;
             }).join("");
 
-            const hintPenaltyHtml = res.hintsUsed > 0
-              ? `<div class="text-xs text-amber-300 mt-0.5">Hint penalty: ${res.rawTotal.toFixed(1)} × ${res.hintMultiplier.toFixed(2)} (${res.hintsUsed} ${res.hintsUsed === 1 ? "hint" : "hints"})</div>`
-              : "";
+            const adjustRowsHtml = card.points_list.map((pt, idx) => {
+              const earned = res.itemAllocations[idx] ?? 0;
+              const maxPts = Number(res.itemMaxList[idx] ?? 0);
+              const label = card.requires_proof
+                ? (idx === 0 ? "Statement" : `Proof Step ${idx}`)
+                : `Point ${idx + 1}`;
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 border border-slate-800/90 rounded-xl px-2.5 py-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(label)} <span class="text-[11px] font-normal text-slate-400">(max ${maxPts.toFixed(1)})</span></div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-adjust-set-idx="${idx}" data-adjust-val="0" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition">0</button>
+                    <input type="number" min="0" max="${maxPts}" step="0.5" data-adjust-item-idx="${idx}" value="${earned.toFixed(1)}" aria-label="${escapeHtml(label)} score" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center font-bold text-sky-300 focus:outline-none focus:border-sky-500" />
+                    <button type="button" data-adjust-set-idx="${idx}" data-adjust-val="${maxPts}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-sky-300 transition">Max</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+            const hintPenaltyHtml = `<div id="grade-headline-hint" class="text-xs text-amber-300 mt-0.5${res.hintsUsed > 0 ? "" : " hidden"}">${
+              res.hintsUsed > 0
+                ? `Hint penalty: ${res.rawTotal.toFixed(1)} × ${res.hintMultiplier.toFixed(2)} (${res.hintsUsed} ${res.hintsUsed === 1 ? "hint" : "hints"})`
+                : ""
+            }</div>`;
             const qNotesTotal = (patchNotesDb.questionNotes || []).length;
             const cramOrUndoHtml = reqIsCram
               ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[11px] font-semibold">Cram Mode — Score not saved</span>`
@@ -15405,14 +16792,14 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-400">${escapeHtml(res.engine)}</span>
                     ${cramOrUndoHtml}
                   </div>
-                  <div class="text-xs text-slate-400 mt-0.5">
+                  <div id="grade-headline-sub" class="text-xs text-slate-400 mt-0.5">
                     Core: <strong class="text-slate-200">${res.coreScore.toFixed(1)}/90</strong> • Precision: <strong class="text-amber-300">${res.precision.toFixed(1)}/10</strong>
                   </div>
                   ${hintPenaltyHtml}
                 </div>
                 <div class="text-right">
-                  <div class="text-2xl font-extrabold text-sky-400">${res.total.toFixed(1)}<span class="text-sm text-slate-400">/100</span></div>
-                  <div class="text-xs font-semibold text-emerald-300">Rating: ${updatedBase.toFixed(1)}</div>
+                  <div id="grade-headline-total" class="text-2xl font-extrabold text-sky-400">${res.total.toFixed(1)}<span class="text-sm text-slate-400">/100</span></div>
+                  <div id="grade-headline-rating" class="text-xs font-semibold text-emerald-300">Rating: ${updatedBase.toFixed(1)}</div>
                 </div>
               </div>
               <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(res.summary)}</p>
@@ -15422,9 +16809,48 @@
                 <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 space-y-1">
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-bold text-amber-300">Precision &amp; Subtle Distinctions</span>
-                    <span class="font-bold text-amber-300 shrink-0">${res.precision.toFixed(1)} / 10.0</span>
+                    <span id="grade-precision-score-badge" class="font-bold text-amber-300 shrink-0">${res.precision.toFixed(1)} / 10.0</span>
                   </div>
                   <p class="text-xs text-slate-300">${escapeHtml(res.precisionReason || "")}</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Score Calibration (LLM Training)</span>
+                    <span id="score-adjust-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold">✓ Assumed Accurate</span>
+                  </div>
+                  <button id="btn-toggle-score-adjust" type="button" aria-expanded="false" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">
+                    ✏️ Adjust Section Scores
+                  </button>
+                </div>
+                <div id="score-adjust-drawer" class="hidden rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2.5">
+                  <div class="space-y-1.5">
+                    ${adjustRowsHtml}
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 border border-amber-500/30 rounded-xl px-2.5 py-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold text-amber-300 truncate">Precision &amp; Subtle Distinctions <span class="text-[11px] font-normal text-slate-400">(max 10.0)</span></div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-adjust-set-prec="0" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition">0</button>
+                        <input id="score-adjust-precision" type="number" min="0" max="10" step="0.5" value="${res.precision.toFixed(1)}" aria-label="Precision score" class="w-16 bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs text-center font-bold text-amber-300 focus:outline-none focus:border-amber-400" />
+                        <button type="button" data-adjust-set-prec="10" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 transition">Max</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="score-adjust-preview" class="text-xs text-slate-300 bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2"></div>
+                  <input id="score-adjust-reason" type="text" placeholder="Optional: why did you adjust? (e.g. 'AI missed my Fubini justification')" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="score-adjust-status" class="text-xs text-emerald-300"></span>
+                    <div class="flex flex-wrap gap-2">
+                      <button id="btn-reset-score-adjust" type="button" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                        Reset to AI Score
+                      </button>
+                      <button id="btn-apply-score-adjust" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+                        Apply &amp; Save Adjustment
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="pt-3 border-t border-slate-800 space-y-2">
@@ -15449,51 +16875,7 @@
               </div>
             `;
             renderMathInEl(panel.querySelector(".rubric-breakdown"));
-
-            const saveQNoteBtn = document.getElementById("btn-save-q-patch-note");
-            if (saveQNoteBtn) {
-              saveQNoteBtn.addEventListener("click", () => {
-                const inputEl = document.getElementById("q-patch-note-input");
-                const statusEl = document.getElementById("q-patch-note-status");
-                const countEl = document.getElementById("q-patch-note-count");
-                const noteText = inputEl ? inputEl.value.trim() : "";
-                if (!noteText) {
-                  if (statusEl) {
-                    statusEl.className = "text-xs text-amber-300";
-                    statusEl.textContent = "Write a note before saving.";
-                  }
-                  return;
-                }
-                const entry = sanitizeQuestionPatchNote({
-                  id: makePatchNoteId("qn"),
-                  createdAt: Date.now(),
-                  courseId: reqCourseId,
-                  courseBadge: getCourse(reqCourseId).badge,
-                  cardId: reqCardId,
-                  cardFront: card.front,
-                  grade: res.total,
-                  rawGrade: res.rawTotal,
-                  hintsUsed: res.hintsUsed,
-                  answer: answerText,
-                  note: noteText
-                });
-                if (!entry) return;
-                patchNotesDb = savePatchNotesDb({
-                  ...patchNotesDb,
-                  questionNotes: [entry, ...(patchNotesDb.questionNotes || [])]
-                });
-                scheduleAutoSync();
-                if (inputEl) inputEl.value = "";
-                if (countEl) countEl.textContent = `${patchNotesDb.questionNotes.length} saved`;
-                if (statusEl) {
-                  statusEl.className = "text-xs text-emerald-300";
-                  statusEl.textContent = "Saved to Patch Notes DB ✓";
-                }
-                if (!document.getElementById("view-settings").classList.contains("hidden")) {
-                  renderPatchNotesSettings();
-                }
-              });
-            }
+            updateScoreAdjustPreview();
 
             renderStudy();
             if (newlyUnlocked.length > 0) {
@@ -15595,6 +16977,7 @@
           }
           resetCardHints();
           activeGradeSeq += 1;
+          activeGradeContext = null;
           resetGradeButton();
           progress = loadProgress(settings.courseId);
           studyFilters.section = "all";
@@ -15680,6 +17063,7 @@
           }
           syncDailySnapshots(loadAllCourseProgress(), Date.now(), "import");
           lastGradeUndoSnapshot = null;
+          activeGradeContext = null;
           scheduleAutoSync();
           document.getElementById("grade-panel").classList.add("hidden");
           renderStudy();
@@ -15708,6 +17092,7 @@
         refStepsRevealed = 0;
         clearScratchpad();
         lastGradeUndoSnapshot = null;
+        activeGradeContext = null;
         relearnQueue = relearnQueue.filter((item) => item.courseId !== settings.courseId);
         for (const k of Object.keys(sessionRelearnCounts)) {
           if (k.startsWith(`${settings.courseId}:`)) delete sessionRelearnCounts[k];
@@ -15738,7 +17123,7 @@
         confirmBox.classList.add("hidden");
         renderStudy();
         setActiveTab("study");
-        showBanner("Progress reset to 40.0 baseline for this course.", "info");
+        showBanner("Progress reset to 0.0 (unseen) for this course.", "info");
       });
 
       document.getElementById("btn-copy-gist").addEventListener("click", async () => {
@@ -15879,6 +17264,91 @@
         const btn = ev.target?.closest?.("[data-delete-gnote]");
         if (!btn) return;
         deletePatchNoteById("general", btn.getAttribute("data-delete-gnote"));
+      });
+
+      document.getElementById("btn-copy-grading-dataset").addEventListener("click", async () => {
+        const jsonText = JSON.stringify(buildGradingDatasetExportObject(gradingDatasetDb), null, 2);
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(jsonText);
+            showBanner("Copied Grading Calibration Dataset (JSON) to clipboard.", "ok");
+            return;
+          }
+        } catch {
+          // Fall through to legacy textarea copy fallback
+        }
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = jsonText;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (ok) {
+            showBanner("Copied Grading Calibration Dataset (JSON) to clipboard.", "ok");
+          } else {
+            showBanner("Could not copy to clipboard — use Download grading-dataset.json instead.", "warn");
+          }
+        } catch {
+          showBanner("Could not copy to clipboard — use Download grading-dataset.json instead.", "warn");
+        }
+      });
+
+      document.getElementById("btn-export-grading-dataset").addEventListener("click", () => {
+        try {
+          const jsonText = JSON.stringify(buildGradingDatasetExportObject(gradingDatasetDb), null, 2);
+          const blob = new Blob([jsonText], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `bathmike-grading-dataset-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showBanner("Downloaded bathmike-grading-dataset JSON.", "ok");
+        } catch {
+          showBanner("Unable to download grading dataset JSON.", "warn");
+        }
+      });
+
+      const clearGradingBox = document.getElementById("clear-grading-confirm-box");
+      document.getElementById("btn-clear-grading-dataset").addEventListener("click", () => {
+        clearGradingBox.classList.remove("hidden");
+      });
+      document.getElementById("btn-clear-grading-no").addEventListener("click", () => {
+        clearGradingBox.classList.add("hidden");
+      });
+      document.getElementById("btn-clear-grading-yes").addEventListener("click", () => {
+        const now = Date.now();
+        gradingDatasetDb = saveGradingDatasetDb({
+          schemaVersion: 1,
+          clearedAt: now,
+          records: [],
+          deletedIds: {}
+        });
+        activeGradeContext = null;
+        clearGradingBox.classList.add("hidden");
+        scheduleAutoSync();
+        renderGradingDatasetSettings();
+        showBanner("Cleared grading calibration dataset.", "info");
+      });
+
+      document.getElementById("grading-filter-all").addEventListener("click", () => {
+        gradingSettingsFilter = "all";
+        renderGradingDatasetSettings();
+      });
+      document.getElementById("grading-filter-adjusted").addEventListener("click", () => {
+        gradingSettingsFilter = "adjusted";
+        renderGradingDatasetSettings();
+      });
+      document.getElementById("settings-grading-list").addEventListener("click", (ev) => {
+        const btn = ev.target?.closest?.("[data-delete-grading-record]");
+        if (!btn) return;
+        deleteGradingRecordFromSettings(btn.getAttribute("data-delete-grading-record"));
       });
 
       document.getElementById("btn-install-pwa").addEventListener("click", async () => {
